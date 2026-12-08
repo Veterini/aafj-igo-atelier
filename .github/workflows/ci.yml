@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restauration
+        run: dotnet restore
+      - name: Compilation
+        run: dotnet build --no-restore -c Release -warnaserror
+      - name: Tests
+        run: dotnet test --no-build -c Release --verbosity normal
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construction de l'image Docker
+        run: docker build -t aafj-igo-atelier:ci .
+      - name: Démarrage et test de santé
+        run: |
+          docker run -d --name app -p 8080:8080 aafj-igo-atelier:ci
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8080/sante; then echo; break; fi
+            sleep 2
+          done
+          curl -fs http://localhost:8080/sante
+          # Sans session, la page d'accueil doit rediriger vers /connexion.
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/)
+          loc=$(curl -s -o /dev/null -w '%{redirect_url}' http://localhost:8080/)
+          echo "GET / -> $code $loc"
+          test "$code" = "302" && echo "$loc" | grep -q '/connexion'
+          curl -fs http://localhost:8080/connexion | grep -q 'Se connecter avec Google'
+          docker logs app

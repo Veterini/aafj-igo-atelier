@@ -1,0 +1,34 @@
+# Déploiement sur un petit serveur (VPS) : application + Caddy (HTTPS automatique Let's Encrypt).
+# Usage : copier ce dossier sur le serveur, créer un fichier .env (voir .env.exemple), puis
+#   docker compose up -d --build
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID}
+      Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET}
+    volumes:
+      - atelier-data:/data
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAINE: ${DOMAINE}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - app
+
+volumes:
+  atelier-data:
+  caddy-data:

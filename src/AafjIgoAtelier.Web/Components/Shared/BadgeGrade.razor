@@ -1,0 +1,17 @@
+@* Pastille de grade : noire pour les dan, dégradé du clair au foncé pour les kyu. *@
+<span class="grade @Classe" title="@($"{Grade.Libelle} – ELO {Elo:0}")">@Grade</span>
+
+@code {
+    [Parameter, EditorRequired] public double Elo { get; set; }
+
+    private Grade Grade => Grade.DepuisElo(Elo);
+
+    private string Classe => Grade switch
+    {
+        { EstKyu: false } => "dan",
+        { Valeur: <= 5 } => "kyu-fort",
+        { Valeur: <= 12 } => "kyu-moyen",
+        { Valeur: <= 20 } => "kyu-debutant",
+        _ => "kyu-initiation",
+    };
+}

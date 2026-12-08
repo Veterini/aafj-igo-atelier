@@ -1,0 +1,15 @@
+@if (!string.IsNullOrEmpty(Message))
+{
+    <div class="alerte @(Erreur ? "erreur" : "succes")" role="status">
+        <span>@Message</span>
+        <button type="button" class="fermer" @onclick="Fermer" aria-label="Fermer">×</button>
+    </div>
+}
+
+@code {
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public bool Erreur { get; set; }
+    [Parameter] public EventCallback OnFermer { get; set; }
+
+    private Task Fermer() => OnFermer.InvokeAsync();
+}

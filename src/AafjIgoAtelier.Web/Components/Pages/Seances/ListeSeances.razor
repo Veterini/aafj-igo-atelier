@@ -1,0 +1,170 @@
+@page "/seances"
+@inject SeanceService Seances
+@inject NavigationManager Nav
+@inject AuthenticationStateProvider Auth
+
+<PageTitle>Séances – Atelier Igo AAFJ</PageTitle>
+
+<div class="titre-page">
+    <div>
+        <h1>Séances</h1>
+        <p class="muted">Créez une séance puis cochez les élèves présents.</p>
+    </div>
+    <div class="bascule">
+        <button class="@(onglet == "seances" ? "actif" : "")" @onclick='() => onglet = "seances"'>Séances</button>
+        <button class="@(onglet == "assiduite" ? "actif" : "")" @onclick="AfficherAssiduite">Assiduité</button>
+    </div>
+</div>
+
+<Alerte Message="@message" Erreur="true" OnFermer="() => message = null" />
+
+@if (onglet == "seances")
+{
+    <div class="carte">
+        <h2>Nouvelle séance</h2>
+        <div class="grille-champs">
+            <label>Date <input type="date" @bind="nouvelle.Date" /></label>
+            <label>Thème <input type="text" maxlength="200" @bind="nouvelle.Theme" placeholder="ex. Les shichō" /></label>
+            <label>Lieu <input type="text" maxlength="200" @bind="nouvelle.Lieu" placeholder="ex. CDI" /></label>
+        </div>
+        <div class="barre-actions">
+            <button class="btn" disabled="@enCours" @onclick="Creer">Créer et faire l'appel</button>
+        </div>
+    </div>
+
+    <section class="filtres">
+        <label>Du <input type="date" @bind="du" @bind:after="Rechercher" /></label>
+        <label>Au <input type="date" @bind="au" @bind:after="Rechercher" /></label>
+        <input type="search" placeholder="Thème, lieu, notes…" @bind="texte" @bind:event="oninput" @bind:after="Rechercher" />
+        <button class="btn lien" @onclick="Reinitialiser">Effacer</button>
+    </section>
+
+    @if (liste is null)
+    {
+        <p class="muted">Chargement…</p>
+    }
+    else if (liste.Count == 0)
+    {
+        <div class="vide">Aucune séance trouvée.</div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="table cliquable">
+                <thead>
+                    <tr><th>Date</th><th>Thème</th><th class="masque-mobile">Lieu</th><th class="num">Présents</th><th class="num">Parties</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in liste)
+                    {
+                        <tr @onclick='() => Nav.NavigateTo($"/seances/{s.Id}")'>
+                            <td><a href="/seances/@s.Id">@s.Date.ToString("ddd d MMM yyyy")</a></td>
+                            <td>@s.Theme</td>
+                            <td class="masque-mobile">@s.Lieu</td>
+                            <td class="num"><strong>@s.NombrePresents</strong></td>
+                            <td class="num">@s.NombreParties</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+else
+{
+    <section class="filtres">
+        <label>Du <input type="date" @bind="duAssiduite" @bind:after="ChargerAssiduite" /></label>
+        <label>Au <input type="date" @bind="auAssiduite" @bind:after="ChargerAssiduite" /></label>
+    </section>
+
+    @if (assiduite is null)
+    {
+        <p class="muted">Chargement…</p>
+    }
+    else
+    {
+        <p class="muted">@(assiduite.FirstOrDefault()?.Seances ?? 0) séance(s) sur la période.</p>
+        <div class="table-scroll">
+            <table class="table">
+                <thead>
+                    <tr><th>Élève</th><th>Classe</th><th class="num">Présences</th><th>Taux</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in assiduite)
+                    {
+                        <tr>
+                            <td><a href="/eleves/@a.Eleve.Identifiant">@a.Eleve.NomComplet</a></td>
+                            <td>@a.Eleve.Classe</td>
+                            <td class="num">@a.Presences / @a.Seances</td>
+                            <td>
+                                <div class="progression" title="@((a.Taux * 100).ToString("0")) %">
+                                    <div class="barre" style="width:@((a.Taux * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    private class FormulaireSeance
+    {
+        public DateOnly Date { get; set; } = DateOnly.FromDateTime(DateTime.Now);
+        public string? Theme { get; set; }
+        public string? Lieu { get; set; }
+    }
+
+    private string onglet = "seances";
+    private FormulaireSeance nouvelle = new();
+    private List<ResumeSeance>? liste;
+    private List<StatPresence>? assiduite;
+    private DateOnly? du, au;
+    private string? texte;
+    private DateOnly duAssiduite = new(EleveService.AnneeScolaire(DateTime.Now), 9, 1);
+    private DateOnly auAssiduite = DateOnly.FromDateTime(DateTime.Now);
+    private string? message;
+    private bool enCours;
+
+    protected override Task OnInitializedAsync() => Rechercher();
+
+    private async Task Rechercher() =>
+        liste = await Seances.RechercherAsync(new RechercheSeances(du, au, texte));
+
+    private Task Reinitialiser()
+    {
+        du = au = null;
+        texte = null;
+        return Rechercher();
+    }
+
+    private async Task Creer()
+    {
+        enCours = true;
+        try
+        {
+            var user = (await Auth.GetAuthenticationStateAsync()).User;
+            var s = await Seances.CreerAsync(nouvelle.Date, nouvelle.Theme, nouvelle.Lieu, null, user.Email());
+            Nav.NavigateTo($"/seances/{s.Id}");
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            enCours = false;
+        }
+    }
+
+    private Task AfficherAssiduite()
+    {
+        onglet = "assiduite";
+        return ChargerAssiduite();
+    }
+
+    private async Task ChargerAssiduite() =>
+        assiduite = await Seances.AssiduiteAsync(duAssiduite, auAssiduite);
+}

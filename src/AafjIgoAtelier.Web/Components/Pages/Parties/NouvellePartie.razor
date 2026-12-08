@@ -1,0 +1,259 @@
+@page "/parties/nouvelle"
+@inject EleveService Eleves
+@inject SeanceService Seances
+@inject PartieService Parties
+@inject AuthenticationStateProvider Auth
+
+<PageTitle>Nouvelle partie – Atelier Igo AAFJ</PageTitle>
+
+<div class="titre-page">
+    <div>
+        <h1>Enregistrer une partie</h1>
+        <p class="muted">Le classement ELO des deux élèves est mis à jour immédiatement.</p>
+    </div>
+</div>
+
+<Alerte Message="@message" Erreur="erreur" OnFermer="() => message = null" />
+
+@if (eleves is null)
+{
+    <p class="muted">Chargement…</p>
+}
+else if (eleves.Count < 2)
+{
+    <div class="vide">Il faut au moins deux élèves actifs. <a href="/admin">Inscrire des élèves</a></div>
+}
+else
+{
+    <div class="partie-form">
+        <div class="joueurs">
+            <div class="joueur carte">
+                <h2><span class="pierre noire"></span> Noir</h2>
+                <input type="search" placeholder="Filtrer…" @bind="filtreNoir" @bind:event="oninput" />
+                <select size="8" @bind="noirId">
+                    @foreach (var e in Filtrer(filtreNoir))
+                    {
+                        <option value="@e.Id" disabled="@(e.Id == blancId)">@Libelle(e)</option>
+                    }
+                </select>
+                @if (Noir is { } n)
+                {
+                    <p class="choisi">@n.NomComplet <BadgeGrade Elo="n.Elo" /> <span class="muted">@n.Elo.ToString("0")</span></p>
+                }
+            </div>
+
+            <div class="centre">
+                <button type="button" class="btn secondaire" title="Échanger les couleurs" @onclick="Echanger">⇄</button>
+            </div>
+
+            <div class="joueur carte">
+                <h2><span class="pierre blanche"></span> Blanc</h2>
+                <input type="search" placeholder="Filtrer…" @bind="filtreBlanc" @bind:event="oninput" />
+                <select size="8" @bind="blancId">
+                    @foreach (var e in Filtrer(filtreBlanc))
+                    {
+                        <option value="@e.Id" disabled="@(e.Id == noirId)">@Libelle(e)</option>
+                    }
+                </select>
+                @if (Blanc is { } b)
+                {
+                    <p class="choisi">@b.NomComplet <BadgeGrade Elo="b.Elo" /> <span class="muted">@b.Elo.ToString("0")</span></p>
+                }
+            </div>
+        </div>
+
+        <div class="carte">
+            <h2>Résultat</h2>
+            <div class="choix-resultat">
+                <label class="@(resultat == ResultatPartie.VictoireNoir ? "actif" : "")">
+                    <input type="radio" name="resultat" checked="@(resultat == ResultatPartie.VictoireNoir)"
+                           @onchange="() => resultat = ResultatPartie.VictoireNoir" />
+                    <span class="pierre noire"></span> Noir gagne
+                </label>
+                <label class="@(resultat == ResultatPartie.VictoireBlanc ? "actif" : "")">
+                    <input type="radio" name="resultat" checked="@(resultat == ResultatPartie.VictoireBlanc)"
+                           @onchange="() => resultat = ResultatPartie.VictoireBlanc" />
+                    <span class="pierre blanche"></span> Blanc gagne
+                </label>
+                <label class="@(resultat == ResultatPartie.Nulle ? "actif" : "")">
+                    <input type="radio" name="resultat" checked="@(resultat == ResultatPartie.Nulle)"
+                           @onchange="() => resultat = ResultatPartie.Nulle" />
+                    Partie nulle (jigo)
+                </label>
+            </div>
+
+            <div class="grille-champs">
+                <label>Goban
+                    <select @bind="taille">
+                        <option value="9">9 × 9</option>
+                        <option value="13">13 × 13</option>
+                        <option value="19">19 × 19</option>
+                    </select>
+                </label>
+                <label>Handicap (pierres pour Noir)
+                    <select @bind="handicap">
+                        @for (var h = 0; h <= 9; h++)
+                        {
+                            <option value="@h">@(h == 0 ? "Aucun" : h == 1 ? "1 (sans komi)" : $"{h} pierres")</option>
+                        }
+                    </select>
+                    @if (HandicapConseille is { } hc && hc != handicap)
+                    {
+                        <small class="muted">Conseillé : @hc <button type="button" class="btn lien" @onclick="() => handicap = hc">appliquer</button></small>
+                    }
+                </label>
+                <label>Date
+                    <input type="date" @bind="date" />
+                </label>
+                <label>Séance
+                    <select @bind="seanceId">
+                        <option value="">— Aucune —</option>
+                        @foreach (var s in seances)
+                        {
+                            <option value="@s.Id">@s.Date.ToString("dd/MM/yyyy") @s.Theme</option>
+                        }
+                    </select>
+                </label>
+            </div>
+
+            <label class="pleine">Commentaire
+                <input type="text" maxlength="1000" @bind="commentaire" placeholder="Facultatif (ex. victoire aux points, abandon…)" />
+            </label>
+        </div>
+
+        @if (Apercu is { } a && Noir is { } noir && Blanc is { } blanc)
+        {
+            <div class="carte apercu">
+                <h2>Effet sur le classement</h2>
+                <div class="apercu-ligne">
+                    <span><span class="pierre noire"></span> @noir.NomComplet</span>
+                    <span>@a.EloNoirAvant.ToString("0") → <strong>@a.EloNoirApres.ToString("0")</strong></span>
+                    <Variation Valeur="a.VariationNoir" />
+                    <BadgeGrade Elo="a.EloNoirAvant" /> → <BadgeGrade Elo="a.EloNoirApres" />
+                </div>
+                <div class="apercu-ligne">
+                    <span><span class="pierre blanche"></span> @blanc.NomComplet</span>
+                    <span>@a.EloBlancAvant.ToString("0") → <strong>@a.EloBlancApres.ToString("0")</strong></span>
+                    <Variation Valeur="a.VariationBlanc" />
+                    <BadgeGrade Elo="a.EloBlancAvant" /> → <BadgeGrade Elo="a.EloBlancApres" />
+                </div>
+                <p class="muted petit">Chances de victoire estimées pour Noir : @((a.EsperanceNoir * 100).ToString("0")) %.</p>
+            </div>
+        }
+
+        <div class="barre-actions">
+            <button class="btn" disabled="@(!PeutValider || enCours)" @onclick="Enregistrer">
+                @(enCours ? "Enregistrement…" : "Enregistrer la partie")
+            </button>
+        </div>
+    </div>
+
+    @if (derniereEnregistree is not null)
+    {
+        <p class="muted">Dernière partie enregistrée : @derniereEnregistree</p>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "noir")] public int? NoirParam { get; set; }
+    [SupplyParameterFromQuery(Name = "blanc")] public int? BlancParam { get; set; }
+    [SupplyParameterFromQuery(Name = "seance")] public int? SeanceParam { get; set; }
+
+    private List<Eleve>? eleves;
+    private List<ResumeSeance> seances = [];
+    private string? filtreNoir, filtreBlanc;
+    private int? noirId, blancId, seanceId;
+    private ResultatPartie? resultat;
+    private int taille = 19;
+    private int handicap;
+    private DateOnly date = DateOnly.FromDateTime(DateTime.Now);
+    private string? commentaire;
+    private string? message;
+    private bool erreur, enCours;
+    private string? derniereEnregistree;
+
+    private Eleve? Noir => eleves?.FirstOrDefault(e => e.Id == noirId);
+    private Eleve? Blanc => eleves?.FirstOrDefault(e => e.Id == blancId);
+    private bool PeutValider => Noir is not null && Blanc is not null && noirId != blancId && resultat is not null;
+
+    private ResultatElo? Apercu => PeutValider
+        ? Parties.Simuler(Noir!, Blanc!, resultat!.Value, handicap, taille)
+        : null;
+
+    /// <summary>Handicap traditionnel : une pierre par grade d'écart (si Blanc est le plus fort).</summary>
+    private int? HandicapConseille => Noir is { } n && Blanc is { } b
+        ? Math.Clamp(b.Grade.Rang - n.Grade.Rang, 0, 9)
+        : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Charger();
+        noirId = NoirParam;
+        blancId = BlancParam;
+        var duJour = await Seances.SeanceDuJourAsync();
+        seanceId = SeanceParam ?? duJour?.Id;
+        if (SeanceParam is { } sp && seances.FirstOrDefault(s => s.Id == sp) is { } s)
+            date = s.Date;
+    }
+
+    private async Task Charger()
+    {
+        eleves = (await Eleves.RechercherAsync(new RechercheEleves()));
+        seances = (await Seances.RechercherAsync(new RechercheSeances())).Take(30).ToList();
+    }
+
+    private IEnumerable<Eleve> Filtrer(string? filtre) =>
+        string.IsNullOrWhiteSpace(filtre)
+            ? eleves!
+            : eleves!.Where(e => $"{e.Prenom} {e.Nom} {e.Nom} {e.Identifiant} {e.Classe}"
+                .Contains(filtre.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private static string Libelle(Eleve e) => $"{e.Nom} {e.Prenom} · {e.Classe} · {e.Grade}";
+
+    private void Echanger() => (noirId, blancId) = (blancId, noirId);
+
+    private async Task Enregistrer()
+    {
+        if (!PeutValider) return;
+        enCours = true;
+        try
+        {
+            var user = (await Auth.GetAuthenticationStateAsync()).User;
+            // Heure courante si la partie est du jour, sinon midi le jour indiqué.
+            var quand = date == DateOnly.FromDateTime(DateTime.Now)
+                ? DateTime.Now
+                : date.ToDateTime(new TimeOnly(12, 0));
+
+            await Parties.EnregistrerAsync(new NouvellePartie(
+                noirId!.Value, blancId!.Value, resultat!.Value, taille, handicap, quand, seanceId, commentaire),
+                user.Email());
+
+            var n = Noir!; var b = Blanc!;
+            derniereEnregistree = $"{n.NomComplet} (noir) contre {b.NomComplet} (blanc) – " + resultat switch
+            {
+                ResultatPartie.VictoireNoir => $"victoire de {n.Prenom}",
+                ResultatPartie.VictoireBlanc => $"victoire de {b.Prenom}",
+                _ => "partie nulle",
+            };
+            message = "Partie enregistrée, classement mis à jour.";
+            erreur = false;
+
+            // Prêt pour la partie suivante (on garde la séance, la date et le goban).
+            noirId = blancId = null;
+            resultat = null;
+            handicap = 0;
+            commentaire = null;
+            filtreNoir = filtreBlanc = null;
+            await Charger();
+        }
+        catch (Exception ex)
+        {
+            message = "Impossible d'enregistrer la partie : " + ex.Message;
+            erreur = true;
+        }
+        finally
+        {
+            enCours = false;
+        }
+    }
+}

@@ -1,0 +1,5 @@
+<span class="variation @(Valeur > 0.005 ? "plus" : Valeur < -0.005 ? "moins" : "")">@(Valeur > 0 ? "+" : "")@Valeur.ToString("0.0")</span>
+
+@code {
+    [Parameter] public double Valeur { get; set; }
+}

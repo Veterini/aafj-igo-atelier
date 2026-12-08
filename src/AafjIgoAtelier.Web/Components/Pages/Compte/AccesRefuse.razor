@@ -1,0 +1,26 @@
+@page "/acces-refuse"
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@layout LayoutPublic
+
+<PageTitle>Accès refusé – Atelier Igo AAFJ</PageTitle>
+
+<div class="carte connexion">
+    <h1>Accès refusé</h1>
+    @if (!string.IsNullOrEmpty(Email))
+    {
+        <p>Le compte <strong>@Email</strong> n'est pas autorisé à utiliser l'application.</p>
+    }
+    else
+    {
+        <p>Votre compte n'est pas autorisé à accéder à cette page.</p>
+    }
+    <p class="muted">Seuls les responsables de l'atelier Igo et de l'association AAFJ peuvent se connecter.
+        Demandez à un administrateur d'ajouter votre adresse Google.</p>
+    <a class="btn" href="/connexion">Essayer un autre compte</a>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? Email { get; set; }
+}

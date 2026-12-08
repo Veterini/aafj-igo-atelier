@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AafjIgoAtelier.Core/AafjIgoAtelier.Core.csproj" />
+    <Project Path="src/AafjIgoAtelier.Web/AafjIgoAtelier.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AafjIgoAtelier.Tests/AafjIgoAtelier.Tests.csproj" />
+  </Folder>
+</Solution>

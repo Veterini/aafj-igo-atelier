@@ -1,0 +1,9 @@
+@* Barre de progression vers le grade suivant. *@
+<div class="progression" title="@($"{Pourcent:0} % vers le grade suivant")">
+    <div class="barre" style="width:@Pourcent.ToString("0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public double Elo { get; set; }
+    private double Pourcent => Grade.ProgressionDansGrade(Elo) * 100;
+}

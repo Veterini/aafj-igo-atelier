@@ -1,0 +1,166 @@
+@page "/eleves/{Identifiant}"
+@inject EleveService Eleves
+
+<PageTitle>@(fiche?.Eleve.NomComplet ?? "Élève") – Atelier Igo AAFJ</PageTitle>
+
+@if (charge && fiche is null)
+{
+    <div class="carte">
+        <h1>Élève introuvable</h1>
+        <p>Aucun élève ne porte l'identifiant <code>@Identifiant</code>.</p>
+        <a class="btn" href="/">Retour à la liste</a>
+    </div>
+}
+else if (fiche is not null)
+{
+    var e = fiche.Eleve;
+    <a class="retour" href="/">← Tous les élèves</a>
+
+    <div class="titre-page">
+        <div>
+            <h1>@e.Prenom @e.Nom @if (!e.Actif) { <span class="etiquette">inactif</span> }</h1>
+            <p class="muted"><code>@e.Identifiant</code> · @e.Niveau.Libelle() – classe @e.Classe · inscrit en @e.AnneeInscription</p>
+        </div>
+        <div class="actions">
+            <a class="btn" href="/parties/nouvelle?noir=@e.Id">+ Partie</a>
+            <a class="btn secondaire" href="/admin?eleve=@e.Id">Modifier</a>
+        </div>
+    </div>
+
+    <section class="stats">
+        <div><strong><BadgeGrade Elo="e.Elo" /></strong><span>@e.Grade.Libelle</span></div>
+        <div><strong>@e.Elo.ToString("0")</strong><span>ELO (départ @e.EloInitial.ToString("0"))</span></div>
+        <div><strong>@(fiche.RangClassement > 0 ? $"{fiche.RangClassement}e" : "–")</strong><span>au classement</span></div>
+        <div><strong>@($"{fiche.Victoires} / {fiche.Defaites}" + (fiche.Nulles > 0 ? $" / {fiche.Nulles}" : ""))</strong><span>@("victoires / défaites" + (fiche.Nulles > 0 ? " / nulles" : ""))</span></div>
+        <div><strong>@fiche.NombrePresences</strong><span>@("présences" + (fiche.NombreSeances > 0 ? $" sur {fiche.NombreSeances} séances" : ""))</span></div>
+    </section>
+
+    <div class="carte">
+        <h2>Progression vers @(ProchainGrade(e) is { } g ? g.Libelle : "le sommet")</h2>
+        <ProgressionGrade Elo="e.Elo" />
+        @if (points.Count > 1)
+        {
+            <svg class="courbe" viewBox="0 0 @L @H" preserveAspectRatio="none" role="img" aria-label="Évolution de l'ELO">
+                @foreach (var seuil in Seuils())
+                {
+                    <line x1="0" x2="@L" y1="@Y(seuil.Elo)" y2="@Y(seuil.Elo)" class="seuil" />
+                    <text x="4" y="@(Y(seuil.Elo) - 3)" class="seuil-texte">@seuil.Grade</text>
+                }
+                <polyline points="@Polyligne()" class="trace" />
+            </svg>
+        }
+        else
+        {
+            <p class="muted">La courbe d'évolution apparaîtra après quelques parties.</p>
+        }
+    </div>
+
+    <div class="deux-colonnes">
+        <div class="carte">
+            <h2>Dernières parties</h2>
+            @if (fiche.DernieresParties.Count == 0)
+            {
+                <p class="muted">Aucune partie enregistrée.</p>
+            }
+            else
+            {
+                <table class="table compacte">
+                    <tbody>
+                    @foreach (var p in fiche.DernieresParties)
+                    {
+                        var estNoir = p.NoirId == e.Id;
+                        var adv = estNoir ? p.Blanc : p.Noir;
+                        var score = estNoir ? p.ScoreNoir : 1 - p.ScoreNoir;
+                        <tr>
+                            <td class="muted">@p.Date.ToString("dd/MM/yy")</td>
+                            <td><span class="pierre @(estNoir ? "noire" : "blanche")"></span></td>
+                            <td><a href="/eleves/@adv?.Identifiant">@adv?.NomComplet</a> <BadgeGrade Elo="estNoir ? p.EloBlancAvant : p.EloNoirAvant" /></td>
+                            <td><span class="resultat @(score > 0.75 ? "v" : score < 0.25 ? "d" : "n")">@(score > 0.75 ? "V" : score < 0.25 ? "D" : "N")</span></td>
+                            <td class="num"><Variation Valeur="estNoir ? p.VariationNoir : p.VariationBlanc" /></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            }
+        </div>
+
+        <div class="carte">
+            <h2>Présences</h2>
+            @if (fiche.DernieresPresences.Count == 0)
+            {
+                <p class="muted">Aucune présence enregistrée.</p>
+            }
+            else
+            {
+                <ul class="liste-simple">
+                    @foreach (var s in fiche.DernieresPresences)
+                    {
+                        <li><a href="/seances/@s.Id">@s.Date.ToString("dddd d MMMM yyyy")</a> <span class="muted">@s.Theme</span></li>
+                    }
+                </ul>
+            }
+            @if (!string.IsNullOrWhiteSpace(e.Notes))
+            {
+                <h2>Notes</h2>
+                <p class="notes">@e.Notes</p>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string Identifiant { get; set; } = "";
+
+    private FicheEleve? fiche;
+    private bool charge;
+    private List<double> points = [];
+    private const double L = 600, H = 160;
+    private double min, max;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        fiche = await Eleves.FicheAsync(Identifiant);
+        charge = true;
+        points = [];
+        if (fiche is null) return;
+
+        // Reconstitue la courbe ELO à partir des instantanés des parties (de la plus ancienne à la plus récente).
+        var id = fiche.Eleve.Id;
+        var chrono = fiche.DernieresParties.Reverse().ToList();
+        if (chrono.Count > 0)
+        {
+            var p0 = chrono[0];
+            points.Add(p0.NoirId == id ? p0.EloNoirAvant : p0.EloBlancAvant);
+        }
+        foreach (var p in chrono)
+            points.Add(p.NoirId == id ? p.EloNoirAvant + p.VariationNoir : p.EloBlancAvant + p.VariationBlanc);
+
+        if (points.Count > 0)
+        {
+            min = Math.Floor((points.Min() - 20) / 100) * 100;
+            max = Math.Ceiling((points.Max() + 20) / 100) * 100;
+        }
+    }
+
+    private static Grade? ProchainGrade(Eleve e)
+    {
+        var g = e.Grade;
+        return g.Rang >= Grade.DanMax ? null : Grade.DepuisRang(g.Rang + 1);
+    }
+
+    private string Y(double elo) =>
+        (H - (elo - min) / Math.Max(1, max - min) * H).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+
+    private string Polyligne()
+    {
+        var ic = System.Globalization.CultureInfo.InvariantCulture;
+        var pas = L / Math.Max(1, points.Count - 1);
+        return string.Join(' ', points.Select((v, i) => $"{(i * pas).ToString("0.0", ic)},{Y(v)}"));
+    }
+
+    private IEnumerable<(double Elo, Grade Grade)> Seuils()
+    {
+        for (var elo = min; elo <= max; elo += Grade.PointsParGrade)
+            yield return (elo, Grade.DepuisElo(elo));
+    }
+}

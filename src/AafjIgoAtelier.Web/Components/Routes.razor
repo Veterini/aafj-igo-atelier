@@ -1,0 +1,24 @@
+<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+            <NotAuthorized>
+                @if (context.User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="carte">
+                        <h1>Accès réservé</h1>
+                        <p>Cette page est réservée aux administrateurs.</p>
+                        <a class="btn" href="/">Retour à l'accueil</a>
+                    </div>
+                }
+                else
+                {
+                    <RedirectionConnexion />
+                }
+            </NotAuthorized>
+            <Authorizing>
+                <p class="muted">Vérification des droits…</p>
+            </Authorizing>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>

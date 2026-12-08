@@ -1,0 +1,112 @@
+@page "/parties"
+@inject PartieService Parties
+
+<PageTitle>Parties – Atelier Igo AAFJ</PageTitle>
+
+<div class="titre-page">
+    <div>
+        <h1>Historique des parties</h1>
+        <p class="muted">Les @Nombre dernières parties enregistrées.</p>
+    </div>
+    <div class="actions">
+        <a class="btn" href="/parties/nouvelle">+ Enregistrer une partie</a>
+    </div>
+</div>
+
+<Alerte Message="@message" Erreur="erreur" OnFermer="() => message = null" />
+
+@if (parties is null)
+{
+    <p class="muted">Chargement…</p>
+}
+else if (parties.Count == 0)
+{
+    <div class="vide">Aucune partie pour l'instant. <a href="/parties/nouvelle">Enregistrer la première</a></div>
+}
+else
+{
+    <div class="table-scroll">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Noir</th>
+                    <th>Blanc</th>
+                    <th>Résultat</th>
+                    <th class="masque-mobile">Goban</th>
+                    <th class="masque-mobile">Séance</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in parties)
+                {
+                    <tr>
+                        <td>@p.Date.ToString("dd/MM/yyyy")</td>
+                        <td>
+                            <a href="/eleves/@p.Noir?.Identifiant">@p.Noir?.NomComplet</a>
+                            <Variation Valeur="p.VariationNoir" />
+                        </td>
+                        <td>
+                            <a href="/eleves/@p.Blanc?.Identifiant">@p.Blanc?.NomComplet</a>
+                            <Variation Valeur="p.VariationBlanc" />
+                        </td>
+                        <td>@LibelleResultat(p.Resultat)
+                            @if (p.Handicap > 0) { <span class="etiquette">@($"H{p.Handicap}")</span> }
+                        </td>
+                        <td class="masque-mobile">@(p.TailleGoban)×@(p.TailleGoban)</td>
+                        <td class="masque-mobile">
+                            @if (p.Seance is { } s) { <a href="/seances/@s.Id">@s.Date.ToString("dd/MM")</a> }
+                        </td>
+                        <td class="num">
+                            @if (aSupprimer == p.Id)
+                            {
+                                <button class="btn danger petit" @onclick="() => Supprimer(p.Id)">Confirmer</button>
+                                <button class="btn lien" @onclick="() => aSupprimer = null">Annuler</button>
+                            }
+                            else
+                            {
+                                <button class="btn lien" title="Supprimer cette partie (erreur de saisie)" @onclick="() => aSupprimer = p.Id">Supprimer</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="muted petit">Supprimer une partie recalcule automatiquement l'ELO de tous les élèves à partir de l'historique.</p>
+}
+
+@code {
+    private const int Nombre = 100;
+
+    private static string LibelleResultat(ResultatPartie r) => r switch
+    {
+        ResultatPartie.VictoireNoir => "Noir gagne",
+        ResultatPartie.VictoireBlanc => "Blanc gagne",
+        _ => "Nulle",
+    };
+    private List<Partie>? parties;
+    private int? aSupprimer;
+    private string? message;
+    private bool erreur;
+
+    protected override async Task OnInitializedAsync() => parties = await Parties.DernieresAsync(Nombre);
+
+    private async Task Supprimer(int id)
+    {
+        try
+        {
+            await Parties.SupprimerAsync(id);
+            message = "Partie supprimée, ELO recalculés.";
+            erreur = false;
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+            erreur = true;
+        }
+        aSupprimer = null;
+        parties = await Parties.DernieresAsync(Nombre);
+    }
+}

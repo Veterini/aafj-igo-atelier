@@ -1,0 +1,42 @@
+@inherits LayoutComponentBase
+
+<div class="app">
+    <header class="entete">
+        <a class="logo" href="/">
+            <span class="pierres" aria-hidden="true"><i class="noire"></i><i class="blanche"></i></span>
+            <span>
+                <strong>Atelier Igo</strong>
+                <small>AAFJ</small>
+            </span>
+        </a>
+
+        <AuthorizeView>
+            <Authorized>
+                <nav class="menu">
+                    <NavLink href="/" Match="NavLinkMatch.All">Élèves</NavLink>
+                    <NavLink href="/seances">Séances</NavLink>
+                    <NavLink href="/parties/nouvelle">Nouvelle partie</NavLink>
+                    <NavLink href="/parties" Match="NavLinkMatch.All">Parties</NavLink>
+                    <NavLink href="/admin">Administration</NavLink>
+                </nav>
+                <div class="compte">
+                    <span title="@context.User.Email()">@context.User.NomAffiche()</span>
+                    <form method="post" action="/auth/deconnexion" data-enhance="false">
+                        <AntiforgeryToken />
+                        <button type="submit" class="btn lien">Déconnexion</button>
+                    </form>
+                </div>
+            </Authorized>
+        </AuthorizeView>
+    </header>
+
+    <main class="contenu">
+        @Body
+    </main>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Une erreur inattendue s'est produite.
+    <a href="." class="reload">Recharger</a>
+    <span class="dismiss">🗙</span>
+</div>

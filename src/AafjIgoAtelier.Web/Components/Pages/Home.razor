@@ -1,0 +1,124 @@
+@page "/"
+@inject EleveService Eleves
+@inject NavigationManager Nav
+
+<PageTitle>Élèves – Atelier Igo AAFJ</PageTitle>
+
+<div class="titre-page">
+    <div>
+        <h1>Les élèves de l'atelier</h1>
+        <p class="muted">Classement ELO converti en grades kyu / dan.</p>
+    </div>
+    <div class="actions">
+        <a class="btn" href="/parties/nouvelle">+ Enregistrer une partie</a>
+    </div>
+</div>
+
+@if (liste is null)
+{
+    <p class="muted">Chargement…</p>
+}
+else
+{
+    <section class="stats">
+        <div><strong>@liste.Count(e => e.Actif)</strong><span>élèves actifs</span></div>
+        <div><strong>@(meilleur is null ? "–" : meilleur.Grade.ToString())</strong><span>meilleur grade</span></div>
+        <div><strong>@(liste.Sum(e => e.NombreParties) / 2)</strong><span>parties jouées</span></div>
+    </section>
+
+    <section class="filtres">
+        <input type="search" placeholder="Rechercher un nom ou un identifiant (2026-004)…"
+               @bind="texte" @bind:event="oninput" @bind:after="Filtrer" />
+        <select @bind="niveau" @bind:after="Filtrer">
+            <option value="">Tous les niveaux</option>
+            @foreach (var n in NiveauExtensions.Tous)
+            {
+                <option value="@n">@n.Libelle()</option>
+            }
+        </select>
+        <div class="bascule">
+            <button class="@(triClassement ? "actif" : "")" @onclick="() => Trier(true)">Classement</button>
+            <button class="@(!triClassement ? "actif" : "")" @onclick="() => Trier(false)">A → Z</button>
+        </div>
+    </section>
+
+    @if (affiches.Count == 0)
+    {
+        <div class="vide">Aucun élève ne correspond à la recherche.
+            <a href="/admin">Inscrire un élève</a></div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="table cliquable">
+                <thead>
+                    <tr>
+                        @if (triClassement) { <th class="num">#</th> }
+                        <th>Élève</th>
+                        <th>Identifiant</th>
+                        <th>Classe</th>
+                        <th>Grade</th>
+                        <th class="num">ELO</th>
+                        <th class="masque-mobile">Progression</th>
+                        <th class="num masque-mobile">Parties</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var (e, i) in affiches.Select((e, i) => (e, i)))
+                    {
+                        <tr @onclick="() => Nav.NavigateTo(Lien(e))">
+                            @if (triClassement) { <td class="num muted">@(i + 1)</td> }
+                            <td><a href="@Lien(e)"><strong>@e.Prenom</strong> @e.Nom</a></td>
+                            <td><code>@e.Identifiant</code></td>
+                            <td>@e.Classe</td>
+                            <td><BadgeGrade Elo="e.Elo" /></td>
+                            <td class="num">@e.Elo.ToString("0")</td>
+                            <td class="masque-mobile"><ProgressionGrade Elo="e.Elo" /></td>
+                            <td class="num masque-mobile">@e.NombreParties</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    private List<Eleve>? liste;
+    private List<Eleve> affiches = [];
+    private Eleve? meilleur;
+    private string? texte;
+    private Niveau? niveau;
+    private bool triClassement = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        liste = await Eleves.ClassementAsync();
+        meilleur = liste.FirstOrDefault();
+        await Filtrer();
+    }
+
+    private async Task Filtrer()
+    {
+        if (liste is null) return;
+        IEnumerable<Eleve> q;
+        if (string.IsNullOrWhiteSpace(texte) && niveau is null)
+            q = liste;
+        else
+        {
+            var ids = (await Eleves.RechercherAsync(new RechercheEleves(texte, niveau))).Select(e => e.Id).ToHashSet();
+            q = liste.Where(e => ids.Contains(e.Id));
+        }
+        affiches = (triClassement
+            ? q.OrderByDescending(e => e.Elo)
+            : q.OrderBy(e => e.Nom).ThenBy(e => e.Prenom)).ToList();
+    }
+
+    private Task Trier(bool classement)
+    {
+        triClassement = classement;
+        return Filtrer();
+    }
+
+    private static string Lien(Eleve e) => $"/eleves/{e.Identifiant}";
+}

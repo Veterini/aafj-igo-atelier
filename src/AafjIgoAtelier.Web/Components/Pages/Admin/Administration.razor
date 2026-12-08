@@ -1,0 +1,397 @@
+@page "/admin"
+@inject EleveService Eleves
+@inject UtilisateurService Utilisateurs
+@inject PartieService Parties
+@inject EloCalculateur Calculateur
+@inject AuthenticationStateProvider Auth
+
+<PageTitle>Administration – Atelier Igo AAFJ</PageTitle>
+
+<div class="titre-page">
+    <div>
+        <h1>Administration</h1>
+        <p class="muted">@("Inscriptions, fiches élèves" + (estAdmin ? ", droits d'accès et maintenance." : "."))</p>
+    </div>
+    <div class="bascule">
+        <button class="@(onglet == Onglet.Eleves ? "actif" : "")" @onclick="() => onglet = Onglet.Eleves">Élèves</button>
+        @if (estAdmin)
+        {
+            <button class="@(onglet == Onglet.Acces ? "actif" : "")" @onclick="AfficherAcces">Droits d'accès</button>
+            <button class="@(onglet == Onglet.Maintenance ? "actif" : "")" @onclick="() => onglet = Onglet.Maintenance">Maintenance</button>
+        }
+    </div>
+</div>
+
+<Alerte Message="@message" Erreur="erreur" OnFermer="() => message = null" />
+
+@switch (onglet)
+{
+    case Onglet.Eleves:
+        @* ---------- Inscription ---------- *@
+        <details class="carte" open="@(liste is { Count: 0 })">
+            <summary><h2>Inscrire un élève</h2></summary>
+            <div class="grille-champs">
+                <label>Prénom * <input type="text" maxlength="100" @bind="ins.Prenom" /></label>
+                <label>Nom * <input type="text" maxlength="100" @bind="ins.Nom" /></label>
+                <label>Niveau
+                    <select @bind="ins.Niveau">
+                        @foreach (var n in NiveauExtensions.Tous) { <option value="@n">@n.Libelle()</option> }
+                    </select>
+                </label>
+                <label>N° de classe <input type="number" min="1" max="20" @bind="ins.NumeroClasse" /></label>
+                <label>Grade de départ
+                    <select @bind="ins.Grade">
+                        @foreach (var g in Grade.Tous()) { <option value="@g.ToString()">@g.Libelle</option> }
+                    </select>
+                </label>
+                <label>Année d'inscription <input type="number" min="2000" max="2100" @bind="ins.Annee" /></label>
+            </div>
+            <label class="pleine">Notes <input type="text" maxlength="2000" @bind="ins.Notes" /></label>
+            <div class="barre-actions">
+                <span class="muted petit">Identifiant attribué : <code>@Eleve.FormatIdentifiant(ins.Annee, prochainRang)</code></span>
+                <button class="btn" @onclick="Inscrire">Inscrire</button>
+            </div>
+        </details>
+
+        @* ---------- Recherche ---------- *@
+        <section class="filtres">
+            <input type="search" placeholder="Nom, prénom ou identifiant…" @bind="recherche" @bind:event="oninput" @bind:after="Rechercher" />
+            <select @bind="filtreNiveau" @bind:after="Rechercher">
+                <option value="">Tous les niveaux</option>
+                @foreach (var n in NiveauExtensions.Tous) { <option value="@n">@n.Libelle()</option> }
+            </select>
+            <input type="number" min="1" max="20" placeholder="N° classe" class="etroit" @bind="filtreClasse" @bind:after="Rechercher" />
+            <label class="case"><input type="checkbox" @bind="inactifs" @bind:after="Rechercher" /> Inclure les inactifs</label>
+        </section>
+
+        @if (edite is not null)
+        {
+            <div class="carte edition">
+                <h2>Modifier <code>@edite.Identifiant</code></h2>
+                <div class="grille-champs">
+                    <label>Prénom <input type="text" maxlength="100" @bind="edite.Prenom" /></label>
+                    <label>Nom <input type="text" maxlength="100" @bind="edite.Nom" /></label>
+                    <label>Niveau
+                        <select @bind="edite.Niveau">
+                            @foreach (var n in NiveauExtensions.Tous) { <option value="@n">@n.Libelle()</option> }
+                        </select>
+                    </label>
+                    <label>N° de classe <input type="number" min="1" max="20" @bind="edite.NumeroClasse" /></label>
+                    <label class="case"><input type="checkbox" @bind="edite.Actif" /> Élève actif</label>
+                </div>
+                <label class="pleine">Notes <textarea rows="2" maxlength="2000" @bind="edite.Notes"></textarea></label>
+                <div class="barre-actions">
+                    <button class="btn" @onclick="EnregistrerEleve">Enregistrer</button>
+                    <button class="btn lien" @onclick="() => edite = null">Annuler</button>
+                </div>
+
+                <h3>Corriger le grade de départ</h3>
+                <p class="muted petit">Grade de départ actuel : @Grade.DepuisElo(edite.EloInitial).Libelle (ELO @edite.EloInitial.ToString("0")).
+                    La correction rejoue toutes les parties pour recalculer les classements.</p>
+                <div class="ligne">
+                    <select @bind="gradeCorrige">
+                        @foreach (var g in Grade.Tous()) { <option value="@g.ToString()">@g.Libelle</option> }
+                    </select>
+                    <button class="btn secondaire" @onclick="CorrigerGrade">Appliquer</button>
+                </div>
+            </div>
+        }
+
+        @if (liste is null)
+        {
+            <p class="muted">Chargement…</p>
+        }
+        else
+        {
+            <p class="muted petit">@liste.Count élève(s)</p>
+            <div class="table-scroll">
+                <table class="table">
+                    <thead>
+                        <tr><th>Identifiant</th><th>Nom</th><th>Prénom</th><th>Classe</th><th>Grade</th><th class="num">ELO</th><th class="num masque-mobile">Parties</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in liste)
+                        {
+                            <tr class="@(e.Actif ? "" : "inactif")">
+                                <td><a href="/eleves/@e.Identifiant"><code>@e.Identifiant</code></a></td>
+                                <td>@e.Nom</td>
+                                <td>@e.Prenom</td>
+                                <td>@e.Classe</td>
+                                <td><BadgeGrade Elo="e.Elo" /></td>
+                                <td class="num">@e.Elo.ToString("0")</td>
+                                <td class="num masque-mobile">@e.NombreParties</td>
+                                <td class="num"><button class="btn lien" @onclick="() => Editer(e)">Modifier</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        break;
+
+    case Onglet.Acces when estAdmin:
+        <div class="carte">
+            <h2>Autoriser un compte Google</h2>
+            <p class="muted petit">Seuls les comptes listés ici peuvent se connecter. Utilisez l'adresse Gmail / Google Workspace de la personne.</p>
+            <div class="grille-champs">
+                <label>E-mail Google * <input type="email" maxlength="256" @bind="nouvelAcces.Email" placeholder="prenom.nom@gmail.com" /></label>
+                <label>Nom <input type="text" maxlength="200" @bind="nouvelAcces.Nom" /></label>
+                <label>Rôle
+                    <select @bind="nouvelAcces.Role">
+                        @foreach (var r in Enum.GetValues<RoleUtilisateur>()) { <option value="@r">@r.Libelle()</option> }
+                    </select>
+                </label>
+            </div>
+            <div class="barre-actions">
+                <button class="btn" @onclick="AjouterAcces">Autoriser</button>
+            </div>
+        </div>
+
+        @if (comptes is not null)
+        {
+            <div class="table-scroll">
+                <table class="table">
+                    <thead>
+                        <tr><th>E-mail</th><th>Nom</th><th>Rôle</th><th>Actif</th><th class="masque-mobile">Dernière connexion</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in comptes)
+                        {
+                            <tr class="@(u.Actif ? "" : "inactif")" @key="(u.Id, version)">
+                                <td>@u.Email @if (u.Email == monEmail) { <span class="etiquette">vous</span> }</td>
+                                <td>@u.NomAffiche</td>
+                                <td>
+                                    <select value="@u.Role" @onchange="(ChangeEventArgs a) => ChangerRole(u, a)">
+                                        @foreach (var r in Enum.GetValues<RoleUtilisateur>()) { <option value="@r">@r.Libelle()</option> }
+                                    </select>
+                                </td>
+                                <td><input type="checkbox" checked="@u.Actif" @onchange="(ChangeEventArgs a) => ChangerActif(u, a)" /></td>
+                                <td class="masque-mobile muted">@(u.DerniereConnexion?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "jamais")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="muted petit">Une révocation prend effet en moins de 5 minutes, même pour une session ouverte.</p>
+        }
+        break;
+
+    case Onglet.Maintenance when estAdmin:
+        <div class="carte">
+            <h2>Passage à l'année scolaire suivante</h2>
+            <p>Chaque élève actif monte d'un niveau (6e → 5e, …, 1re → Tle). Les élèves de Terminale sont marqués inactifs ;
+                leur historique est conservé. Pensez ensuite à mettre à jour les numéros de classe.</p>
+            @if (confirmerPassage)
+            {
+                <button class="btn danger" @onclick="PasserAnnee">Confirmer le passage</button>
+                <button class="btn lien" @onclick="() => confirmerPassage = false">Annuler</button>
+            }
+            else
+            {
+                <button class="btn secondaire" @onclick="() => confirmerPassage = true">Passer à l'année suivante…</button>
+            }
+        </div>
+        <div class="carte">
+            <h2>Recalculer tous les ELO</h2>
+            <p>Rejoue l'ensemble des parties depuis le début avec les paramètres ELO actuels
+                (K = @Calculateur.Options.KDebutant puis @Calculateur.Options.KConfirme après @Calculateur.Options.SeuilParties parties,
+                @Calculateur.Options.PointsParPierre points par pierre de handicap). Utile après une modification des paramètres.</p>
+            <button class="btn secondaire" @onclick="Recalculer">Recalculer</button>
+        </div>
+        <div class="carte">
+            <h2>Correspondance ELO → grade</h2>
+            <p class="muted petit">100 points par grade, échelle inspirée de la base européenne (EGD) : 2000 = 1 kyu, 2100 = 1 dan.</p>
+            <div class="echelle">
+                @foreach (var g in Grade.Tous().Reverse())
+                {
+                    <span><BadgeGrade Elo="g.EloInitial" /> @g.EloMin.ToString("0")</span>
+                }
+            </div>
+        </div>
+        break;
+}
+
+@code {
+    private enum Onglet { Eleves, Acces, Maintenance }
+
+    private class FormInscription
+    {
+        public string Prenom { get; set; } = "";
+        public string Nom { get; set; } = "";
+        public Niveau Niveau { get; set; } = Niveau.Sixieme;
+        public int NumeroClasse { get; set; } = 1;
+        public string Grade { get; set; } = "25k";
+        public int Annee { get; set; } = EleveService.AnneeScolaire(DateTime.Now);
+        public string? Notes { get; set; }
+    }
+
+    private class FormAcces
+    {
+        public string Email { get; set; } = "";
+        public string? Nom { get; set; }
+        public RoleUtilisateur Role { get; set; } = RoleUtilisateur.ResponsableAtelier;
+    }
+
+    [SupplyParameterFromQuery(Name = "eleve")] public int? EleveParam { get; set; }
+
+    private Onglet onglet = Onglet.Eleves;
+    private bool estAdmin;
+    private string? monEmail;
+    private string? message;
+    private bool erreur, confirmerPassage;
+
+    private FormInscription ins = new();
+    private int prochainRang = 1;
+    private int dernierAnneeRang;
+
+    private List<Eleve>? liste;
+    private string? recherche;
+    private Niveau? filtreNiveau;
+    private int? filtreClasse;
+    private bool inactifs;
+    private Eleve? edite;
+    private string gradeCorrige = "25k";
+
+    private FormAcces nouvelAcces = new();
+    private List<Utilisateur>? comptes;
+    private int version;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await Auth.GetAuthenticationStateAsync()).User;
+        estAdmin = user.EstAdministrateur();
+        monEmail = user.Email() is { } m ? Utilisateur.NormaliserEmail(m) : null;
+        await Rechercher();
+        if (EleveParam is { } id && await Eleves.ObtenirAsync(id) is { } e) Editer(e);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Met à jour l'aperçu de l'identifiant quand l'année saisie change.
+        if (ins.Annee != dernierAnneeRang && ins.Annee is > 1999 and < 2101)
+        {
+            dernierAnneeRang = ins.Annee;
+            prochainRang = await Eleves.ProchainRangAsync(ins.Annee);
+            StateHasChanged();
+        }
+    }
+
+    private void Ok(string m) { message = m; erreur = false; }
+    private void Ko(string m) { message = m; erreur = true; }
+
+    private async Task Rechercher() =>
+        liste = await Eleves.RechercherAsync(new RechercheEleves(recherche, filtreNiveau, filtreClasse, inactifs));
+
+    private async Task Inscrire()
+    {
+        if (string.IsNullOrWhiteSpace(ins.Prenom) || string.IsNullOrWhiteSpace(ins.Nom)) { Ko("Le nom et le prénom sont obligatoires."); return; }
+        if (!Grade.TryParse(ins.Grade, out var g)) { Ko("Grade invalide."); return; }
+        if (ins.NumeroClasse < 1) { Ko("Numéro de classe invalide."); return; }
+        try
+        {
+            var e = await Eleves.CreerAsync(ins.Nom, ins.Prenom, ins.Niveau, ins.NumeroClasse, g, ins.Annee, ins.Notes);
+            Ok($"{e.NomComplet} est inscrit(e) avec l'identifiant {e.Identifiant}.");
+            // On garde niveau, classe et année : pratique pour inscrire une classe entière.
+            ins.Prenom = ins.Nom = "";
+            ins.Notes = null;
+            dernierAnneeRang = 0;
+            await Rechercher();
+        }
+        catch (Exception ex) { Ko(ex.Message); }
+    }
+
+    private void Editer(Eleve e)
+    {
+        edite = new Eleve
+        {
+            Id = e.Id, Nom = e.Nom, Prenom = e.Prenom, Niveau = e.Niveau, NumeroClasse = e.NumeroClasse,
+            Actif = e.Actif, Notes = e.Notes, AnneeInscription = e.AnneeInscription,
+            RangInscription = e.RangInscription, EloInitial = e.EloInitial, Elo = e.Elo,
+        };
+        gradeCorrige = Grade.DepuisElo(e.EloInitial).ToString();
+    }
+
+    private async Task EnregistrerEleve()
+    {
+        if (edite is null) return;
+        if (string.IsNullOrWhiteSpace(edite.Prenom) || string.IsNullOrWhiteSpace(edite.Nom)) { Ko("Le nom et le prénom sont obligatoires."); return; }
+        try
+        {
+            await Eleves.ModifierAsync(edite.Id, edite.Nom, edite.Prenom, edite.Niveau, edite.NumeroClasse, edite.Actif, edite.Notes);
+            Ok($"Fiche de {edite.Prenom} {edite.Nom} enregistrée.");
+            edite = null;
+            await Rechercher();
+        }
+        catch (Exception ex) { Ko(ex.Message); }
+    }
+
+    private async Task CorrigerGrade()
+    {
+        if (edite is null || !Grade.TryParse(gradeCorrige, out var g)) return;
+        try
+        {
+            await Eleves.CorrigerGradeInitialAsync(edite.Id, g, Calculateur);
+            Ok($"Grade de départ corrigé ({g.Libelle}) et classements recalculés.");
+            if (await Eleves.ObtenirAsync(edite.Id) is { } e) Editer(e);
+            await Rechercher();
+        }
+        catch (Exception ex) { Ko(ex.Message); }
+    }
+
+    private async Task AfficherAcces()
+    {
+        onglet = Onglet.Acces;
+        comptes = await Utilisateurs.ListerAsync();
+    }
+
+    private async Task AjouterAcces()
+    {
+        try
+        {
+            var u = await Utilisateurs.AjouterAsync(nouvelAcces.Email, nouvelAcces.Nom, nouvelAcces.Role, monEmail);
+            Ok($"{u.Email} peut maintenant se connecter ({u.Role.Libelle()}).");
+            nouvelAcces = new();
+            comptes = await Utilisateurs.ListerAsync();
+        }
+        catch (Exception ex) { Ko(ex.Message); }
+    }
+
+    private async Task ChangerRole(Utilisateur u, ChangeEventArgs a)
+    {
+        if (!Enum.TryParse<RoleUtilisateur>(a.Value?.ToString(), out var role)) return;
+        await Modifier(u, role, u.Actif);
+    }
+
+    private async Task ChangerActif(Utilisateur u, ChangeEventArgs a)
+    {
+        var actif = a.Value is true || (a.Value is string s && bool.TryParse(s, out var b) && b);
+        await Modifier(u, u.Role, actif);
+    }
+
+    private async Task Modifier(Utilisateur u, RoleUtilisateur role, bool actif)
+    {
+        try
+        {
+            await Utilisateurs.ModifierAsync(u.Id, role, actif, monEmail);
+            Ok($"Droits de {u.Email} mis à jour.");
+        }
+        catch (Exception ex) { Ko(ex.Message); }
+        version++;
+        comptes = await Utilisateurs.ListerAsync();
+    }
+
+    private async Task PasserAnnee()
+    {
+        var (promus, sortants) = await Eleves.PasserAnneeSuivanteAsync();
+        confirmerPassage = false;
+        Ok($"{promus} élève(s) passent au niveau supérieur, {sortants} élève(s) de Terminale désactivé(s).");
+        await Rechercher();
+    }
+
+    private async Task Recalculer()
+    {
+        await Parties.RecalculerToutAsync();
+        Ok("Tous les ELO ont été recalculés.");
+        await Rechercher();
+    }
+}

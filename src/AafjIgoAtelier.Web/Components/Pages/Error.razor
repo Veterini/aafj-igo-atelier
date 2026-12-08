@@ -1,0 +1,26 @@
+@page "/Error"
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@using System.Diagnostics
+
+<PageTitle>Erreur – Atelier Igo</PageTitle>
+
+<div class="carte">
+    <h1>Oups, une erreur est survenue</h1>
+    <p>Une erreur inattendue s'est produite pendant le traitement de votre demande.</p>
+    @if (!string.IsNullOrEmpty(RequestId))
+    {
+        <p class="muted">Référence : <code>@RequestId</code></p>
+    }
+    <a class="btn" href="/">Retour à l'accueil</a>
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}
