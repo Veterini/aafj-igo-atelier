@@ -224,7 +224,7 @@ else
                 ? DateTime.Now
                 : date.ToDateTime(new TimeOnly(12, 0));
 
-            await Parties.EnregistrerAsync(new NouvellePartie(
+            await Parties.EnregistrerAsync(new SaisiePartie(
                 noirId!.Value, blancId!.Value, resultat!.Value, taille, handicap, quand, seanceId, commentaire),
                 user.Email());
 

@@ -44,7 +44,7 @@ else if (fiche is not null)
                 @foreach (var seuil in Seuils())
                 {
                     <line x1="0" x2="@L" y1="@Y(seuil.Elo)" y2="@Y(seuil.Elo)" class="seuil" />
-                    <text x="4" y="@(Y(seuil.Elo) - 3)" class="seuil-texte">@seuil.Grade</text>
+                    @((MarkupString)$"<text x=\"4\" y=\"{Y(seuil.Elo, -3)}\" class=\"seuil-texte\">{seuil.Grade}</text>")
                 }
                 <polyline points="@Polyligne()" class="trace" />
             </svg>
@@ -111,7 +111,7 @@ else if (fiche is not null)
 @code {
     [Parameter] public string Identifiant { get; set; } = "";
 
-    private FicheEleve? fiche;
+    private DossierEleve? fiche;
     private bool charge;
     private List<double> points = [];
     private const double L = 600, H = 160;
@@ -148,8 +148,8 @@ else if (fiche is not null)
         return g.Rang >= Grade.DanMax ? null : Grade.DepuisRang(g.Rang + 1);
     }
 
-    private string Y(double elo) =>
-        (H - (elo - min) / Math.Max(1, max - min) * H).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+    private string Y(double elo, double decalage = 0) =>
+        (H - (elo - min) / Math.Max(1, max - min) * H + decalage).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 
     private string Polyligne()
     {

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AafjIgoAtelier.Web.Services;
 
-public record NouvellePartie(
+public record SaisiePartie(
     int NoirId,
     int BlancId,
     ResultatPartie Resultat,
@@ -35,7 +35,7 @@ public class PartieService(IDbContextFactory<AtelierDbContext> factory, EloCalcu
         calculateur.Calculer(noir.Elo, noir.NombreParties, blanc.Elo, blanc.NombreParties, resultat, handicap, taille);
 
     /// <summary>Enregistre une partie et met à jour l'ELO des deux élèves.</summary>
-    public async Task<Partie> EnregistrerAsync(NouvellePartie n, string? enregistrePar)
+    public async Task<Partie> EnregistrerAsync(SaisiePartie n, string? enregistrePar)
     {
         if (n.NoirId == n.BlancId) throw new InvalidOperationException("Choisissez deux élèves différents.");
         if (n.TailleGoban is not (9 or 13 or 19)) throw new InvalidOperationException("Taille de goban invalide.");

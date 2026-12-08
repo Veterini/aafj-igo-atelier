@@ -11,7 +11,7 @@ public record RechercheEleves(
     int? NumeroClasse = null,
     bool InclureInactifs = false);
 
-public record FicheEleve(
+public record DossierEleve(
     Eleve Eleve,
     int NombrePresences,
     int NombreSeances,
@@ -70,7 +70,7 @@ public class EleveService(IDbContextFactory<AtelierDbContext> factory)
         return await db.Eleves.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
     }
 
-    public async Task<FicheEleve?> FicheAsync(string identifiant)
+    public async Task<DossierEleve?> FicheAsync(string identifiant)
     {
         if (!Eleve.TryParseIdentifiant(identifiant, out var annee, out var rang)) return null;
         await using var db = await factory.CreateDbContextAsync();
@@ -104,7 +104,7 @@ public class EleveService(IDbContextFactory<AtelierDbContext> factory)
             ? await db.Eleves.CountAsync(e => e.Actif && e.Elo > eleve.Elo)
             : -1;
 
-        return new FicheEleve(eleve, presences.Count, nbSeances, v, d, n, plusForts + 1,
+        return new DossierEleve(eleve, presences.Count, nbSeances, v, d, n, plusForts + 1,
             parties.Take(30).ToList(), presences.Take(30).ToList());
     }
 
