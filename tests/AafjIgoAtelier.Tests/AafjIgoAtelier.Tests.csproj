@@ -16,6 +16,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\src\AafjIgoAtelier.Core\AafjIgoAtelier.Core.csproj" />
+    <ProjectReference Include="..\..\src\AafjIgoAtelier.Donnees\AafjIgoAtelier.Donnees.csproj" />
   </ItemGroup>
 
 </Project>

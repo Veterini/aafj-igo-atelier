@@ -1,0 +1,200 @@
+@page "/seances/{Id:int}"
+@inherits PageAtelier
+
+<PageTitle>Séance du @(seance?.Date.ToString("dd/MM/yyyy")) – Atelier Igo AAFJ</PageTitle>
+
+@if (seance is null)
+{
+    <div class="carte">
+        <h1>Séance introuvable</h1>
+        <a class="btn" href="seances">Retour aux séances</a>
+    </div>
+}
+else if (seance is not null)
+{
+    <a class="retour" href="seances">← Toutes les séances</a>
+
+    <div class="titre-page">
+        <div>
+            <h1>Séance du @seance.Date.ToString("dddd d MMMM yyyy")</h1>
+            <p class="muted">@seance.Theme @(seance.Lieu is null ? "" : $"· {seance.Lieu}")</p>
+        </div>
+        @if (Acces.PeutModifier)
+        {
+            <div class="actions">
+                <a class="btn" href="parties/nouvelle?seance=@seance.Id">+ Partie pendant cette séance</a>
+                <button class="btn secondaire" @onclick="() => edition = !edition">Modifier</button>
+            </div>
+        }
+    </div>
+
+    <Alerte Message="@Message" Erreur="Erreur" OnFermer="() => Message = null" />
+
+    @if (edition)
+    {
+        <div class="carte">
+            <h2>Modifier la séance</h2>
+            <div class="grille-champs">
+                <label>Date <input type="date" @bind="formDate" /></label>
+                <label>Thème <input type="text" maxlength="200" @bind="formTheme" /></label>
+                <label>Lieu <input type="text" maxlength="200" @bind="formLieu" /></label>
+            </div>
+            <label class="pleine">Notes <textarea rows="3" maxlength="4000" @bind="formNotes"></textarea></label>
+            <div class="barre-actions">
+                <button class="btn" disabled="@EnCours" @onclick="Enregistrer">Enregistrer</button>
+                @if (confirmerSuppression)
+                {
+                    <button class="btn danger" @onclick="Supprimer">Confirmer la suppression</button>
+                    <button class="btn lien" @onclick="() => confirmerSuppression = false">Annuler</button>
+                }
+                else
+                {
+                    <button class="btn lien danger-texte" @onclick="() => confirmerSuppression = true">Supprimer la séance</button>
+                }
+            </div>
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(seance.Notes))
+    {
+        <div class="carte"><p class="notes">@seance.Notes</p></div>
+    }
+
+    <div class="deux-colonnes large-gauche">
+        <div class="carte">
+            <div class="titre-carte">
+                <h2>Appel <span class="compteur">@presents.Count @(presents.Count > 1 ? "présents" : "présent")</span></h2>
+                <div class="filtres compact">
+                    <input type="search" placeholder="Filtrer…" @bind="filtre" @bind:event="oninput" />
+                    <select @bind="niveau">
+                        <option value="">Tous niveaux</option>
+                        @foreach (var n in NiveauExtensions.Tous)
+                        {
+                            <option value="@n">@n.Abrege()</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            @if (eleves.Count == 0)
+            {
+                <p class="muted">Aucun élève actif. <a href="admin">Inscrire des élèves</a></p>
+            }
+            else
+            {
+                <ul class="appel">
+                    @foreach (var e in ElevesFiltres())
+                    {
+                        var present = presents.Contains(e.Id);
+                        <li class="@(present ? "present" : "")" @key="e.Id">
+                            <label>
+                                <input type="checkbox" checked="@present" disabled="@(!Acces.PeutModifier || enAttente.Contains(e.Id))"
+                                       @onchange="(ChangeEventArgs a) => Basculer(e.Id, a)" />
+                                <span class="nom"><strong>@e.Prenom</strong> @e.Nom</span>
+                                <span class="muted">@e.Classe</span>
+                                <BadgeGrade Elo="e.Elo" />
+                            </label>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <div class="carte">
+            <h2>Parties de la séance</h2>
+            @if (seance.Parties.Count == 0)
+            {
+                <p class="muted">Aucune partie enregistrée pour cette séance.</p>
+            }
+            else
+            {
+                <ul class="liste-simple">
+                    @foreach (var p in seance.Parties.OrderBy(p => p.Date))
+                    {
+                        <li>
+                            <span class="pierre noire"></span> <a href="eleves/@p.Noir?.Identifiant">@p.Noir?.NomComplet</a>
+                            <Variation Valeur="p.VariationNoir" />
+                            <span class="muted">vs</span>
+                            <span class="pierre blanche"></span> <a href="eleves/@p.Blanc?.Identifiant">@p.Blanc?.NomComplet</a>
+                            <Variation Valeur="p.VariationBlanc" />
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Seance? seance;
+    private bool edition, confirmerSuppression;
+    private List<Eleve> eleves = [];
+    private HashSet<int> presents = [];
+    private readonly HashSet<int> enAttente = [];
+    private string? filtre;
+    private Niveau? niveau;
+    private DateOnly formDate;
+    private string? formTheme, formLieu, formNotes;
+    private int? formulairePour;
+
+    protected override void OnParametersSet() => Rafraichir();
+
+    protected override void Rafraichir()
+    {
+        seance = Atelier.TrouverSeance(Id);
+        if (seance is null) return;
+        presents = seance.Presences.Select(p => p.EleveId).ToHashSet();
+
+        // Élèves actifs + élèves inactifs présents à cette séance.
+        eleves = Atelier.Eleves.Where(e => e.Actif || presents.Contains(e.Id))
+            .OrderBy(e => e.Nom).ThenBy(e => e.Prenom).ToList();
+
+        if (formulairePour != seance.Id)
+        {
+            formulairePour = seance.Id;
+            formDate = seance.Date;
+            formTheme = seance.Theme;
+            formLieu = seance.Lieu;
+            formNotes = seance.Notes;
+        }
+    }
+
+    private IEnumerable<Eleve> ElevesFiltres() => eleves
+        .Where(e => niveau is null || e.Niveau == niveau)
+        .Where(e => string.IsNullOrWhiteSpace(filtre)
+                    || $"{e.Prenom} {e.Nom} {e.Identifiant} {e.Classe}".Contains(filtre.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private async Task Basculer(int eleveId, ChangeEventArgs a)
+    {
+        var present = a.Value is true || (a.Value is string s && bool.TryParse(s, out var b) && b);
+        // Affichage immédiat, puis écriture dans la feuille.
+        if (present) presents.Add(eleveId); else presents.Remove(eleveId);
+        enAttente.Add(eleveId);
+        try
+        {
+            await Executer(() => Atelier.DefinirPresenceAsync(Id, eleveId, present));
+        }
+        finally
+        {
+            enAttente.Remove(eleveId);
+            Rafraichir();
+        }
+    }
+
+    private async Task Enregistrer()
+    {
+        if (await Executer(() => Atelier.ModifierSeanceAsync(Id, formDate, formTheme, formLieu, formNotes), "Séance mise à jour."))
+        {
+            formulairePour = null;
+            edition = false;
+            Rafraichir();
+        }
+    }
+
+    private async Task Supprimer()
+    {
+        if (await Executer(() => Atelier.SupprimerSeanceAsync(Id)))
+            Nav.NavigateTo("seances");
+    }
+}
