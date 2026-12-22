@@ -37,6 +37,21 @@ jobs:
           done
           ls _framework | grep -q '^blazor.webassembly' || { echo "blazor.webassembly.js manquant"; exit 1; }
           grep -q '"SpreadsheetId": "1ziK7VkIJaJ6eovMsrDeyM1gKLkRx4c7M6X9-hQ4W650"' appsettings.json
+      - name: Test de démarrage dans un vrai navigateur (Chrome sans interface)
+        run: |
+          rendu() { google-chrome --headless=new --disable-gpu --no-sandbox --virtual-time-budget=30000 --dump-dom "$1" 2>/dev/null; }
+          # 1) Configuration telle que livrée : l'application démarre et signale qu'elle n'est pas configurée.
+          (cd publication/wwwroot && python3 -m http.server 8001 >/dev/null 2>&1 &)
+          # 2) Copie avec un identifiant client fictif : l'écran de connexion Google doit s'afficher.
+          cp -r publication/wwwroot /tmp/essai
+          sed -i 's/A-RENSEIGNER.apps.googleusercontent.com/essai-ci.apps.googleusercontent.com/' /tmp/essai/appsettings.json
+          (cd /tmp/essai && python3 -m http.server 8002 >/dev/null 2>&1 &)
+          sleep 2
+          rendu http://localhost:8001/ > non-configure.html
+          rendu http://localhost:8002/ > connexion.html
+          grep -o "pas encore configurée" non-configure.html
+          grep -o "Se connecter avec Google" connexion.html
+          ! grep -q "blazor-error-ui\" style=\"display: block" connexion.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: publication/wwwroot
