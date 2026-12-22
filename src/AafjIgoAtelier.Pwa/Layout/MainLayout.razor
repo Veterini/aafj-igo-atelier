@@ -154,7 +154,16 @@ else
             if (Session.Connecte && !Session.Expiree && Acces.Etat == EtatAcces.Inconnu)
                 await Acces.VerifierAsync();
         }
-        catch (Exception ex) { erreur = ex.Message; }
+        catch (Exception ex) { erreur = MessageLisible(ex); }
+    }
+
+    /// <summary>Message d'une erreur JavaScript sans la pile d'appels.</summary>
+    private static string MessageLisible(Exception ex)
+    {
+        var m = ex.Message.Split('\n')[0].Trim();
+        if (m.StartsWith("Error: ")) m = m["Error: ".Length..];
+        var i = m.IndexOf(" Error: ", StringComparison.Ordinal);
+        return i > 0 ? m[..i] : m;
     }
 
     private void Rafraichir() => _ = InvokeAsync(StateHasChanged);
@@ -164,7 +173,7 @@ else
         enCours = true;
         erreur = null;
         try { await action(); }
-        catch (Exception ex) { erreur = ex.Message; }
+        catch (Exception ex) { erreur = MessageLisible(ex); }
         finally { enCours = false; }
     }
 
