@@ -44,11 +44,15 @@
                         @foreach (var g in Grade.Tous()) { <option value="@g.ToString()">@g.Libelle</option> }
                     </select>
                 </label>
-                <label>Année d'inscription <input type="number" min="2000" max="2100" @bind="ins.Annee" /></label>
+                <label>Année d'inscription <input type="number" min="2000" max="2100" @bind="ins.Annee" disabled="@IdentifiantSaisi" /></label>
+                <label>Identifiant (facultatif)
+                    <input type="text" maxlength="12" placeholder="@($"auto : {Eleve.FormatIdentifiant(ins.Annee, Atelier.ProchainRang(ins.Annee))}")"
+                           @bind="ins.Identifiant" @bind:event="oninput" />
+                </label>
             </div>
             <label class="pleine">Notes <input type="text" maxlength="2000" @bind="ins.Notes" /></label>
             <div class="barre-actions">
-                <span class="muted petit">Identifiant attribué : <code>@Eleve.FormatIdentifiant(ins.Annee, Atelier.ProchainRang(ins.Annee))</code></span>
+                <span class="muted petit">@AideIdentifiant()</span>
                 <button class="btn" disabled="@EnCours" @onclick="Inscrire">Inscrire</button>
             </div>
         </details>
@@ -95,6 +99,26 @@
                     </select>
                     <button class="btn secondaire" disabled="@EnCours" @onclick="CorrigerGrade">Appliquer</button>
                 </div>
+
+                @if (Acces.EstAdministrateur)
+                {
+                    var (nbParties, nbPresences) = Atelier.ImpactSuppression(edite.Id);
+                    <h3 class="danger-texte">Supprimer l'élève</h3>
+                    <p class="muted petit">Suppression définitive de la feuille, avec ses @nbPresences présence(s) et ses @nbParties partie(s) ;
+                        l'ELO de ses anciens adversaires est recalculé sans ces parties.
+                        Pour un élève qui quitte l'atelier, préférez décocher « Élève actif » : son historique est conservé.</p>
+                    @if (confirmerSuppression)
+                    {
+                        <div class="ligne">
+                            <button class="btn danger" disabled="@EnCours" @onclick="SupprimerEleve">Supprimer définitivement @edite.Prenom @edite.Nom</button>
+                            <button class="btn lien" @onclick="() => confirmerSuppression = false">Annuler</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <button class="btn lien danger-texte" @onclick="() => confirmerSuppression = true">Supprimer cet élève…</button>
+                    }
+                }
             </div>
         }
 
@@ -289,6 +313,7 @@
         public string Grade { get; set; } = "25k";
         public int Annee { get; set; } = ClasseurAtelier.AnneeScolaire(DateTime.Now);
         public string? Notes { get; set; }
+        public string? Identifiant { get; set; }
     }
 
     private class FormAcces
@@ -301,7 +326,7 @@
     [SupplyParameterFromQuery(Name = "eleve")] public int? EleveParam { get; set; }
 
     private Onglet onglet = Onglet.Eleves;
-    private bool confirmerPassage;
+    private bool confirmerPassage, confirmerSuppression;
 
     private FormInscription ins = new();
 
@@ -336,17 +361,36 @@
         if (!Grade.TryParse(ins.Grade, out var g)) { Echec("Grade invalide."); return; }
         if (ins.NumeroClasse < 1) { Echec("Numéro de classe invalide."); return; }
         Eleve? cree = null;
-        if (await Executer(async () => cree = await Atelier.CreerEleveAsync(ins.Nom, ins.Prenom, ins.Niveau, ins.NumeroClasse, g, ins.Annee, ins.Notes)))
+        if (await Executer(async () => cree = await Atelier.CreerEleveAsync(ins.Nom, ins.Prenom, ins.Niveau, ins.NumeroClasse, g, ins.Annee, ins.Notes,
+                IdentifiantSaisi ? ins.Identifiant : null)))
         {
             Succes($"{cree!.NomComplet} est inscrit(e) avec l'identifiant {cree.Identifiant}.");
             // On garde niveau, classe et année : pratique pour inscrire une classe entière.
             ins.Prenom = ins.Nom = "";
             ins.Notes = null;
+            ins.Identifiant = null;
         }
+    }
+
+    private bool IdentifiantSaisi => !string.IsNullOrWhiteSpace(ins.Identifiant);
+
+    /// <summary>Aide sous le formulaire : identifiant automatique, ou contrôle de celui saisi.</summary>
+    private string AideIdentifiant()
+    {
+        if (!IdentifiantSaisi)
+            return $"Identifiant attribué automatiquement : {Eleve.FormatIdentifiant(ins.Annee, Atelier.ProchainRang(ins.Annee))}.";
+        if (!Eleve.TryParseIdentifiant(ins.Identifiant, out var a, out var r) || r >= 1000)
+            return "Format attendu : {année}-{rang}, par exemple 2024-015.";
+        var id = Eleve.FormatIdentifiant(a, r);
+        var titulaire = Atelier.Eleves.FirstOrDefault(e => e.Identifiant == id);
+        return titulaire is not null
+            ? $"{id} est déjà attribué à {titulaire.NomComplet}."
+            : $"Identifiant imposé : {id}.";
     }
 
     private void Editer(Eleve e)
     {
+        confirmerSuppression = false;
         edite = new Eleve
         {
             Id = e.Id, Nom = e.Nom, Prenom = e.Prenom, Niveau = e.Niveau, NumeroClasse = e.NumeroClasse,
@@ -363,6 +407,19 @@
         if (await Executer(() => Atelier.ModifierEleveAsync(e.Id, e.Nom, e.Prenom, e.Niveau, e.NumeroClasse, e.Actif, e.Notes),
                 $"Fiche de {e.Prenom} {e.Nom} enregistrée."))
             edite = null;
+    }
+
+    private async Task SupprimerEleve()
+    {
+        if (edite is null) return;
+        var e = edite;
+        var r = (Parties: 0, Presences: 0);
+        if (await Executer(async () => r = await Atelier.SupprimerEleveAsync(e.Id)))
+        {
+            Succes($"{e.Prenom} {e.Nom} ({e.Identifiant}) a été supprimé(e), ainsi que {r.Presences} présence(s) et {r.Parties} partie(s).");
+            edite = null;
+        }
+        confirmerSuppression = false;
     }
 
     private async Task CorrigerGrade()

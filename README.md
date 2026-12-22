@@ -55,7 +55,7 @@ Identiques à la version avec serveur :
 - **Séances** : création, recherche, appel par cases à cocher, assiduité sur une période.
 - **Nouvelle partie** : aperçu de l'effet sur l'ELO et les grades avant validation, suggestion de handicap.
 - **Parties** : historique, suppression d'une erreur de saisie.
-- **Administration** : inscriptions et fiches élèves ; **droits d'accès** (partage de la feuille : ajouter, changer le rôle, retirer) ;
+- **Administration** : inscriptions (identifiant automatique ou imposé, ex. `2024-015`), fiches élèves, suppression d'un élève (administrateur) ; **droits d'accès** (partage de la feuille : ajouter, changer le rôle, retirer) ;
   maintenance (passage à l'année suivante, structure de la feuille, lignes ignorées).
 
 ### ELO et grades

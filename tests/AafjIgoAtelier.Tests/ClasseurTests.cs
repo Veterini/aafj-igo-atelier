@@ -263,6 +263,78 @@ public class ClasseurTests
         Assert.Contains("initialisez", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task Identifiant_impose_a_l_inscription()
+    {
+        var c = await InitialiseAsync();
+        var a = await c.CreerEleveAsync("Martin", "Léa", Niveau.Cinquieme, 2, Grade.Kyu(20), 2026, null, " 2024-15 ");
+        Assert.Equal("2024-015", a.Identifiant);
+        Assert.Equal(2024, a.AnneeInscription);
+
+        // L'attribution automatique continue après l'identifiant imposé.
+        var b = await c.CreerEleveAsync("Bernard", "Hugo", Niveau.Seconde, 3, Grade.Kyu(20), 2024, null);
+        Assert.Equal("2024-016", b.Identifiant);
+
+        var doublon = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            c.CreerEleveAsync("Petit", "Jade", Niveau.Sixieme, 1, Grade.Kyu(25), 2026, null, "2024-015"));
+        Assert.Contains("déjà attribué", doublon.Message);
+
+        var invalide = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            c.CreerEleveAsync("Petit", "Jade", Niveau.Sixieme, 1, Grade.Kyu(25), 2026, null, "Jade-1"));
+        Assert.Contains("invalide", invalide.Message);
+        Assert.Equal(2, c.Eleves.Count);
+    }
+
+    [Fact]
+    public async Task Identifiant_impose_pris_au_meme_moment_par_un_autre()
+    {
+        var faux = new FauxGoogleSheets();
+        faux.AjouterOnglet("Feuille 1");
+        var c = await InitialiseAsync(faux);
+        faux.AvantAjout = onglet =>
+        {
+            if (onglet == "Eleves") faux.Onglets["Eleves"].Add(["2025-007", "Autre", "Élève", "6e", "1", "20k", "oui", "", ""]);
+            faux.AvantAjout = null;
+        };
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            c.CreerEleveAsync("Martin", "Léa", Niveau.Cinquieme, 2, Grade.Kyu(20), 2025, null, "2025-007"));
+
+        Assert.Equal("Autre", Assert.Single(c.Eleves).Nom); // notre ligne a été retirée
+        Assert.Empty(c.Avertissements);
+    }
+
+    [Fact]
+    public async Task Supprimer_un_eleve_retire_ses_presences_et_ses_parties()
+    {
+        var (c, faux) = Creer();
+        await c.ChargerAsync();
+        await c.InitialiserStructureAsync();
+        var a = await c.CreerEleveAsync("Martin", "Léa", Niveau.Cinquieme, 2, Grade.Kyu(20), 2026, null);
+        var b = await c.CreerEleveAsync("Bernard", "Hugo", Niveau.Seconde, 3, Grade.Kyu(20), 2026, null);
+        var d = await c.CreerEleveAsync("Petit", "Jade", Niveau.Sixieme, 1, Grade.Kyu(20), 2026, null);
+        var s = await c.CreerSeanceAsync(new DateOnly(2026, 12, 16), null, null, null, null);
+        await c.EnregistrerPartieAsync(new SaisiePartie(a.Id, b.Id, ResultatPartie.VictoireNoir, 19, 0, new DateTime(2026, 12, 16, 14, 0, 0), s, null), "x");
+        await c.EnregistrerPartieAsync(new SaisiePartie(b.Id, d.Id, ResultatPartie.VictoireNoir, 19, 0, new DateTime(2026, 12, 16, 15, 0, 0), s, null), "x");
+        Assert.True(c.TrouverEleve(b.Id)!.Elo != b.EloInitial);
+
+        Assert.Equal((1, 1), c.ImpactSuppression(a.Id));
+        var (parties, presences) = await c.SupprimerEleveAsync(a.Id);
+
+        Assert.Equal((1, 1), (parties, presences));
+        Assert.Null(c.TrouverEleve(a.Id));
+        Assert.Equal(2, c.Eleves.Count);
+        Assert.Single(c.Parties);
+        Assert.Equal(2, c.TrouverSeance(s)!.Presences.Count);       // Hugo et Jade
+        Assert.DoesNotContain(faux.Onglets["Classement"].Skip(1), l => l[1] == "2026-001");
+        Assert.Empty(c.Avertissements);
+        // L'ELO de Hugo ne tient plus compte de sa défaite contre Léa.
+        var attendu = new EloCalculateur().Calculer(b.EloInitial, 0, d.EloInitial, 0, ResultatPartie.VictoireNoir).EloNoirApres;
+        Assert.Equal(attendu, c.TrouverEleve(b.Id)!.Elo, 2);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => c.SupprimerEleveAsync(a.Id));
+    }
+
     [Theory]
     [InlineData("Eleves!A15:I15", 15)]
     [InlineData("'Parties'!A3:J7", 3)]

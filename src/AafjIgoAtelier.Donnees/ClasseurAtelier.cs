@@ -342,7 +342,17 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
         await _verrou.WaitAsync();
         try
         {
-            var r = await action();
+            T r;
+            try
+            {
+                r = await action();
+            }
+            catch
+            {
+                // L'écriture a pu aboutir en partie : on relit la feuille avant de signaler l'erreur.
+                try { await ChargerAsync(); } catch { /* l'erreur d'origine prime */ }
+                throw;
+            }
             await ChargerAsync();
             if (classement) await EcrireClassementSansErreurAsync();
             return r;
@@ -389,36 +399,101 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
 
     // ---------- Élèves ----------
 
+    /// <summary>
+    /// Inscrit un élève. Sans <paramref name="identifiantImpose"/>, l'identifiant {année}-{rang} est attribué automatiquement ;
+    /// sinon l'identifiant indiqué (ex. « 2024-015 ») est utilisé tel quel, à condition d'être libre.
+    /// </summary>
     public async Task<Eleve> CreerEleveAsync(string nom, string prenom, Niveau niveau, int numeroClasse, Grade gradeInitial,
-        int annee, string? notes)
-    {
-        var idCree = await EcrireAsync(async () =>
+        int annee, string? notes, string? identifiantImpose = null)
     {
         if (string.IsNullOrWhiteSpace(nom) || string.IsNullOrWhiteSpace(prenom))
             throw new InvalidOperationException("Le nom et le prénom sont obligatoires.");
 
-        int RangDe(Ligne l) => Core.Domain.Eleve.TryParseIdentifiant(l[ColEleves.Identifiant], out var a, out var r) && a == annee ? r : 0;
+        Dictionary<string, object?> Valeurs(string identifiant) => new()
+        {
+            [ColEleves.Identifiant] = identifiant,
+            [ColEleves.Nom] = nom.Trim(),
+            [ColEleves.Prenom] = prenom.Trim(),
+            [ColEleves.Niveau] = niveau.Abrege(),
+            [ColEleves.Classe] = numeroClasse,
+            [ColEleves.Grade] = gradeInitial.ToString(),
+            [ColEleves.Actif] = true,
+            [ColEleves.Inscription] = DateTime.Now,
+            [ColEleves.Notes] = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
+        };
 
-        var (_, rang) = await AjouterAvecCleUniqueAsync(OngletEleves, ColEleves.Identifiant,
-            c => c.Lignes.Select(RangDe).DefaultIfEmpty(0).Max() + 1,
-            l => RangDe(l) is var r && r > 0 ? r : null,
-            r => Core.Domain.Eleve.FormatIdentifiant(annee, r),
-            r => new()
+        int idCree;
+        if (!string.IsNullOrWhiteSpace(identifiantImpose))
+        {
+            if (!Core.Domain.Eleve.TryParseIdentifiant(identifiantImpose, out var anneeImposee, out var rangImpose) || rangImpose >= 1000)
+                throw new InvalidOperationException(
+                    $"Identifiant « {identifiantImpose.Trim()} » invalide : format attendu {{année}}-{{rang}}, par exemple 2024-015.");
+            var identifiant = Core.Domain.Eleve.FormatIdentifiant(anneeImposee, rangImpose);
+            var id = IdEleve(anneeImposee, rangImpose);
+
+            idCree = await EcrireAsync(async () =>
             {
-                [ColEleves.Identifiant] = Core.Domain.Eleve.FormatIdentifiant(annee, r),
-                [ColEleves.Nom] = nom.Trim(),
-                [ColEleves.Prenom] = prenom.Trim(),
-                [ColEleves.Niveau] = niveau.Abrege(),
-                [ColEleves.Classe] = numeroClasse,
-                [ColEleves.Grade] = gradeInitial.ToString(),
-                [ColEleves.Actif] = true,
-                [ColEleves.Inscription] = DateTime.Now,
-                [ColEleves.Notes] = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
-            });
-        return IdEleve(annee, rang);
-    }, classement: true);
+                var c = await RelireAsync(OngletEleves);
+                if (c.Lignes.Any(l => IdEleve(l[ColEleves.Identifiant]) == id))
+                    throw new InvalidOperationException($"L'identifiant {identifiant} est déjà attribué à un autre élève.");
+
+                var ligne = await sheets.AjouterLignesAsync(SpreadsheetId, OngletEleves, [c.Construire(Valeurs(identifiant))]);
+
+                // Inscription simultanée du même identifiant par quelqu'un d'autre : on retire la nôtre.
+                c = await RelireAsync(OngletEleves);
+                var memes = c.Lignes.Where(l => IdEleve(l[ColEleves.Identifiant]) == id).OrderBy(l => l.Numero).ToList();
+                if (ligne > 0 && memes.Count > 1 && memes[0].Numero != ligne)
+                {
+                    await sheets.SupprimerLignesAsync(SpreadsheetId, [(_sheetIds[OngletEleves], ligne)]);
+                    throw new InvalidOperationException($"L'identifiant {identifiant} vient d'être attribué par quelqu'un d'autre : choisissez-en un autre.");
+                }
+                return id;
+            }, classement: true);
+        }
+        else
+        {
+            idCree = await EcrireAsync(async () =>
+            {
+                int RangDe(Ligne l) => Core.Domain.Eleve.TryParseIdentifiant(l[ColEleves.Identifiant], out var a, out var r) && a == annee ? r : 0;
+
+                var (_, rang) = await AjouterAvecCleUniqueAsync(OngletEleves, ColEleves.Identifiant,
+                    c => c.Lignes.Select(RangDe).DefaultIfEmpty(0).Max() + 1,
+                    l => RangDe(l) is var r && r > 0 ? r : null,
+                    r => Core.Domain.Eleve.FormatIdentifiant(annee, r),
+                    r => Valeurs(Core.Domain.Eleve.FormatIdentifiant(annee, r)));
+                return IdEleve(annee, rang);
+            }, classement: true);
+        }
         return TrouverEleve(idCree) ?? throw new InvalidOperationException("Élève introuvable après l'inscription.");
     }
+
+    /// <summary>Ce que la suppression d'un élève emporterait avec lui (affiché avant confirmation).</summary>
+    public (int Parties, int Presences) ImpactSuppression(int id) =>
+        (Parties.Count(p => p.NoirId == id || p.BlancId == id),
+         TrouverEleve(id)?.Presences.Count ?? 0);
+
+    /// <summary>
+    /// Supprime définitivement un élève de la feuille, avec ses présences et ses parties
+    /// (l'ELO de ses anciens adversaires est donc recalculé sans ces parties).
+    /// </summary>
+    public Task<(int Parties, int Presences)> SupprimerEleveAsync(int id) => EcrireAsync(async () =>
+    {
+        var ce = await RelireAsync(OngletEleves);
+        var cp = await RelireAsync(OngletPresences);
+        var cj = await RelireAsync(OngletParties);
+
+        var lignesEleve = ce.Lignes.Where(l => IdEleve(l[ColEleves.Identifiant]) == id).ToList();
+        if (lignesEleve.Count == 0)
+            throw new InvalidOperationException("Élève introuvable dans la feuille (déjà supprimé ?).");
+        var presences = cp.Lignes.Where(l => IdEleve(l[ColPresences.Eleve]) == id).ToList();
+        var parties = cj.Lignes.Where(l => IdEleve(l[ColParties.Noir]) == id || IdEleve(l[ColParties.Blanc]) == id).ToList();
+
+        await sheets.SupprimerLignesAsync(SpreadsheetId,
+            lignesEleve.Select(l => (_sheetIds[OngletEleves], l.Numero))
+                .Concat(presences.Select(l => (_sheetIds[OngletPresences], l.Numero)))
+                .Concat(parties.Select(l => (_sheetIds[OngletParties], l.Numero))));
+        return (parties.Count, presences.Count);
+    }, classement: true);
 
     private async Task<(ContenuOnglet Contenu, Ligne Ligne)> LigneEleveAsync(int id)
     {
