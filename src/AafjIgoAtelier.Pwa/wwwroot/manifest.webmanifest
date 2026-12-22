@@ -1,0 +1,17 @@
+{
+  "name": "Atelier Igo – AAFJ",
+  "short_name": "Atelier Igo",
+  "description": "Suivi de l'atelier Igo de l'AAFJ : élèves, séances, parties et classement kyu/dan.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf7f1",
+  "theme_color": "#1c1a17",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" },
+    { "src": "icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any maskable" }
+  ]
+}

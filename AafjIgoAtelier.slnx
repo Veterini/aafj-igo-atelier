@@ -1,10 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/AafjIgoAtelier.Core/AafjIgoAtelier.Core.csproj" />
-    <Project Path="src/AafjIgoAtelier.Web/AafjIgoAtelier.Web.csproj" />
+    <Project Path="src/AafjIgoAtelier.Donnees/AafjIgoAtelier.Donnees.csproj" />
+    <Project Path="src/AafjIgoAtelier.Pwa/AafjIgoAtelier.Pwa.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AafjIgoAtelier.Tests/AafjIgoAtelier.Tests.csproj" />
-    <Project Path="tests/AafjIgoAtelier.Web.Tests/AafjIgoAtelier.Web.Tests.csproj" />
   </Folder>
 </Solution>

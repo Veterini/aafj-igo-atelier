@@ -1,0 +1,209 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject SessionGoogle Session
+@inject AccesAtelier Acces
+@inject ClasseurAtelier Atelier
+@inject ConfigAtelier Config
+
+@if (!Config.EstConfiguree)
+{
+    <div class="public">
+        <div class="carte connexion">
+            <Pierres Grandes="true" />
+            <h1>Atelier Igo</h1>
+            <p>L'application n'est pas encore configurée : renseignez l'identifiant client Google dans
+                <code>wwwroot/appsettings.json</code> (voir <code>docs/CONFIGURATION-GOOGLE.md</code>).</p>
+        </div>
+    </div>
+}
+else if (!Session.Connecte)
+{
+    <div class="public">
+        <div class="carte connexion">
+            <Pierres Grandes="true" />
+            <h1>Atelier Igo</h1>
+            <p class="muted">Association AAFJ – suivi des élèves, des séances et du classement.</p>
+            <button class="btn google" @onclick="Connecter" disabled="@enCours">
+                <LogoGoogle /> Se connecter avec Google
+            </button>
+            @if (erreur is not null) { <p class="alerte erreur">@erreur</p> }
+            <p class="petit muted">Réservé aux responsables de l'atelier et de l'association :
+                votre compte Google doit avoir accès à la feuille de l'atelier.</p>
+        </div>
+    </div>
+}
+else if (Acces.Etat != EtatAcces.Pret)
+{
+    <div class="public">
+        <div class="carte connexion">
+            <Pierres Grandes="true" />
+            @switch (Acces.Etat)
+            {
+                case EtatAcces.AAutoriser:
+                    <h1>Autoriser l'accès à la feuille</h1>
+                    <p>Bonjour @Session.NomAffiche ! Pour des raisons de sécurité, l'application n'accède qu'aux fichiers
+                        que vous lui confiez. Sélectionnez une fois la feuille <strong>de l'atelier Igo</strong> dans la fenêtre Google qui va s'ouvrir.</p>
+                    <button class="btn" @onclick="Selectionner">Sélectionner la feuille de l'atelier</button>
+                    break;
+                case EtatAcces.Refuse:
+                    <h1>Accès refusé</h1>
+                    <p>Le compte <strong>@Session.Email</strong> n'a pas accès à la feuille de l'atelier.</p>
+                    <p class="muted">Demandez à l'administrateur (@string.Join(", ", Config.Administrateurs)) de partager la feuille avec ce compte,
+                        puis réessayez.</p>
+                    <div class="barre-actions centre-actions">
+                        @if (Config.ModeDriveFile) { <button class="btn" @onclick="Selectionner">Réessayer</button> }
+                        else { <button class="btn" @onclick="() => Acces.VerifierAsync()">Réessayer</button> }
+                        <button class="btn secondaire" @onclick="ChangerCompte">Utiliser un autre compte</button>
+                    </div>
+                    break;
+                case EtatAcces.Erreur:
+                    <h1>Impossible de lire la feuille</h1>
+                    <p class="alerte erreur">@Acces.Erreur</p>
+                    <button class="btn" @onclick="() => Acces.VerifierAsync()">Réessayer</button>
+                    break;
+                default:
+                    <h1>Chargement…</h1>
+                    <p class="muted">Lecture de la feuille de l'atelier.</p>
+                    @if (Session.Expiree)
+                    {
+                        <button class="btn" @onclick="Reconnecter">Se reconnecter</button>
+                    }
+                    break;
+            }
+            @if (Acces.Erreur is not null && Acces.Etat != EtatAcces.Erreur) { <p class="alerte erreur">@Acces.Erreur</p> }
+            <p class="petit"><button class="btn lien" @onclick="Deconnecter">Se déconnecter</button></p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="app">
+        <header class="entete">
+            <a class="logo" href="">
+                <Pierres />
+                <span><strong>Atelier Igo</strong><small>AAFJ</small></span>
+            </a>
+            <nav class="menu">
+                <NavLink href="" Match="NavLinkMatch.All">Élèves</NavLink>
+                <NavLink href="seances">Séances</NavLink>
+                @if (Acces.PeutModifier) { <NavLink href="parties/nouvelle">Nouvelle partie</NavLink> }
+                <NavLink href="parties" Match="NavLinkMatch.All">Parties</NavLink>
+                <NavLink href="admin">Administration</NavLink>
+            </nav>
+            <div class="compte">
+                <span title="@Session.Email – @Acces.Role">@Session.NomAffiche</span>
+                <button class="btn lien" title="Relire la feuille" @onclick="Actualiser" disabled="@enCours">⟳</button>
+                <button class="btn lien" @onclick="Deconnecter">Déconnexion</button>
+            </div>
+        </header>
+
+        @if (Session.Expiree)
+        {
+            <div class="bandeau">
+                Votre session Google a expiré (elle dure une heure).
+                <button class="btn petit" @onclick="Reconnecter">Se reconnecter</button>
+            </div>
+        }
+        else if (Atelier.StructureManquante.Count > 0)
+        {
+            <div class="bandeau">
+                La feuille doit être préparée (@string.Join(", ", Atelier.StructureManquante.Take(3))@(Atelier.StructureManquante.Count > 3 ? "…" : "")).
+                @if (Acces.PeutModifier)
+                {
+                    <button class="btn petit" @onclick="Initialiser" disabled="@enCours">Préparer la feuille</button>
+                }
+                else
+                {
+                    <span>Demandez à un responsable de l'ouvrir dans l'application.</span>
+                }
+            </div>
+        }
+        else if (!Acces.PeutModifier)
+        {
+            <div class="bandeau info">Consultation seule : votre compte peut lire la feuille mais pas la modifier.</div>
+        }
+        @if (erreur is not null)
+        {
+            <div class="bandeau">@erreur <button class="btn lien" @onclick="() => erreur = null">×</button></div>
+        }
+
+        <main class="contenu">
+            @Body
+        </main>
+    </div>
+}
+
+<div id="blazor-error-ui">
+    Une erreur inattendue s'est produite.
+    <a href="" class="reload">Recharger</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    private bool enCours;
+    private string? erreur;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Session.Change += Rafraichir;
+        Acces.Change += Rafraichir;
+        Atelier.Change += Rafraichir;
+        try
+        {
+            await Session.InitialiserAsync();
+            if (Session.Connecte && !Session.Expiree && Acces.Etat == EtatAcces.Inconnu)
+                await Acces.VerifierAsync();
+        }
+        catch (Exception ex) { erreur = ex.Message; }
+    }
+
+    private void Rafraichir() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task Agir(Func<Task> action)
+    {
+        enCours = true;
+        erreur = null;
+        try { await action(); }
+        catch (Exception ex) { erreur = ex.Message; }
+        finally { enCours = false; }
+    }
+
+    private Task Connecter() => Agir(async () =>
+    {
+        await Session.ConnecterAsync();
+        await Acces.VerifierAsync();
+    });
+
+    private Task ChangerCompte() => Agir(async () =>
+    {
+        Acces.Reinitialiser();
+        await Session.ConnecterAsync(forcerChoixCompte: true);
+        await Acces.VerifierAsync();
+    });
+
+    private Task Reconnecter() => Agir(async () =>
+    {
+        await Session.ConnecterAsync();
+        if (Acces.Etat == EtatAcces.Pret) await Atelier.ChargerAsync();
+        else await Acces.VerifierAsync();
+    });
+
+    private Task Selectionner() => Agir(() => Acces.SelectionnerFeuilleAsync());
+
+    private Task Actualiser() => Agir(() => Atelier.ChargerAsync());
+
+    private Task Initialiser() => Agir(() => Atelier.InitialiserStructureAsync());
+
+    private Task Deconnecter() => Agir(async () =>
+    {
+        Acces.Reinitialiser();
+        await Session.DeconnecterAsync();
+    });
+
+    public void Dispose()
+    {
+        Session.Change -= Rafraichir;
+        Acces.Change -= Rafraichir;
+        Atelier.Change -= Rafraichir;
+    }
+}

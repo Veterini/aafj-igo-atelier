@@ -1,9 +1,0 @@
-**/bin
-**/obj
-**/data
-**/*.db
-.git
-.github
-tests
-deploy
-*.md
