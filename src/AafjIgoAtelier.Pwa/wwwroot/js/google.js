@@ -103,5 +103,14 @@ window.igoGoogle = (() => {
         try { return (durable ? localStorage : sessionStorage).getItem(cle); } catch { return null; }
     }
 
-    return { redirigerVersGoogle, revoquer, choisirFeuille, stocker, lire };
+    // Langue : choix enregistré sur cet appareil, sinon celle du navigateur.
+    function langue() {
+        return lire('igo.langue', true) || navigator.language || 'fr';
+    }
+
+    function definirLangueDocument(code) {
+        document.documentElement.lang = code;
+    }
+
+    return { redirigerVersGoogle, revoquer, choisirFeuille, stocker, lire, langue, definirLangueDocument };
 })();

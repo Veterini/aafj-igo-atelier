@@ -5,6 +5,7 @@ using AafjIgoAtelier.Donnees.Google;
 
 namespace AafjIgoAtelier.Tests;
 
+[Collection("Langue")] // messages d'erreur vérifiés en français : pas en parallèle avec les tests de langue
 public class ClasseurTests
 {
     private const string Id = "feuille-test";

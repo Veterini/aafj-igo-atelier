@@ -65,9 +65,18 @@ public readonly record struct Grade : IComparable<Grade>
         return Math.Clamp((elo - g.EloMin) / PointsParGrade, 0, 1);
     }
 
+    /// <summary>Forme courte et invariante (« 15k », « 2d ») : c'est elle qui est enregistrée dans la feuille.</summary>
     public override string ToString() => EstKyu ? $"{Valeur}k" : $"{Valeur}d";
 
-    public string Libelle => EstKyu ? $"{Valeur} kyu" : $"{Valeur} dan";
+    /// <summary>Libellé dans la langue de l'interface : « 15 kyu » / « 15級 ».</summary>
+    public string Libelle => Langues.Textes.Courante == Langues.Langue.Japonais
+        ? (EstKyu ? $"{Valeur}級" : $"{Valeur}段")
+        : (EstKyu ? $"{Valeur} kyu" : $"{Valeur} dan");
+
+    /// <summary>Forme courte affichée (pastilles) : « 15k » / « 15級 ».</summary>
+    public string Court => Langues.Textes.Courante == Langues.Langue.Japonais
+        ? (EstKyu ? $"{Valeur}級" : $"{Valeur}段")
+        : ToString();
 
     public static bool TryParse(string? texte, out Grade grade)
     {

@@ -2,7 +2,7 @@ name: CI et publication
 
 on:
   push:
-    branches: [ main, serverless_igo ]
+    branches: [ main, serverless_igo, multi_language ]
   pull_request:
   workflow_dispatch:
 
@@ -62,6 +62,10 @@ jobs:
           rendu "http://localhost:8001/aafj-igo-atelier/#error=access_denied&state=inconnu" > retour.html
           grep -o "invalide ou expirée" retour.html
           grep -o "Se connecter avec Google" retour.html
+          # Navigateur en japonais : l'interface s'affiche en japonais.
+          google-chrome --headless=new --disable-gpu --no-sandbox --lang=ja --accept-lang=ja --virtual-time-budget=30000 --dump-dom http://localhost:8001/aafj-igo-atelier/ 2>/dev/null > japonais.html
+          grep -o "Googleでログイン" japonais.html
+          grep -o 'lang="ja"' japonais.html
           ! grep -q "blazor-error-ui\" style=\"display: block" connexion.html
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -69,7 +73,7 @@ jobs:
 
   deploy:
     # Publication sur GitHub Pages (https://veterini.github.io/aafj-igo-atelier/).
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     # Tant que GitHub Pages n'est pas activé (Settings → Pages → Source : GitHub Actions), cette étape échoue sans bloquer la CI.
     continue-on-error: true

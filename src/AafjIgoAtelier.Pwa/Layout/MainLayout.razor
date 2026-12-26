@@ -10,9 +10,10 @@
     <div class="public">
         <div class="carte connexion">
             <Pierres Grandes="true" />
-            <h1>Atelier Igo</h1>
-            <p>L'application n'est pas encore configurée : renseignez l'identifiant client Google dans
-                <code>wwwroot/appsettings.json</code> (voir <code>docs/CONFIGURATION-GOOGLE.md</code>).</p>
+            <h1>@T("Atelier Igo")</h1>
+            <p>@T("L'application n'est pas encore configurée : renseignez l'identifiant client Google dans") <code>wwwroot/appsettings.json</code>
+                (<code>docs/CONFIGURATION-GOOGLE.md</code>).</p>
+            <ChoixLangue />
         </div>
     </div>
 }
@@ -21,14 +22,14 @@ else if (!Session.Connecte)
     <div class="public">
         <div class="carte connexion">
             <Pierres Grandes="true" />
-            <h1>Atelier Igo</h1>
-            <p class="muted">Association AAFJ – suivi des élèves, des séances et du classement.</p>
+            <h1>@T("Atelier Igo")</h1>
+            <p class="muted">@T("Association AAFJ – suivi des élèves, des séances et du classement.")</p>
             <button class="btn google" @onclick="Connecter" disabled="@enCours">
-                <LogoGoogle /> Se connecter avec Google
+                <LogoGoogle /> @T("Se connecter avec Google")
             </button>
             @if (erreur is not null) { <p class="alerte erreur">@erreur</p> }
-            <p class="petit muted">Réservé aux responsables de l'atelier et de l'association :
-                votre compte Google doit avoir accès à la feuille de l'atelier.</p>
+            <p class="petit muted">@T("Réservé aux responsables de l'atelier et de l'association : votre compte Google doit avoir accès à la feuille de l'atelier.")</p>
+            <ChoixLangue />
         </div>
     </div>
 }
@@ -40,38 +41,37 @@ else if (Acces.Etat != EtatAcces.Pret)
             @switch (Acces.Etat)
             {
                 case EtatAcces.AAutoriser:
-                    <h1>Autoriser l'accès à la feuille</h1>
-                    <p>Bonjour @Session.NomAffiche ! Pour des raisons de sécurité, l'application n'accède qu'aux fichiers
-                        que vous lui confiez. Sélectionnez une fois la feuille <strong>de l'atelier Igo</strong> dans la fenêtre Google qui va s'ouvrir.</p>
-                    <button class="btn" @onclick="Selectionner">Sélectionner la feuille de l'atelier</button>
+                    <h1>@T("Autoriser l'accès à la feuille")</h1>
+                    <p>@T("Bonjour {0} ! Pour des raisons de sécurité, l'application n'accède qu'aux fichiers que vous lui confiez. Sélectionnez une fois la feuille de l'atelier Igo dans la fenêtre Google qui va s'ouvrir.", Session.NomAffiche)</p>
+                    <button class="btn" @onclick="Selectionner">@T("Sélectionner la feuille de l'atelier")</button>
                     break;
                 case EtatAcces.Refuse:
-                    <h1>Accès refusé</h1>
-                    <p>Le compte <strong>@Session.Email</strong> n'a pas accès à la feuille de l'atelier.</p>
-                    <p class="muted">Demandez à l'administrateur (@string.Join(", ", Config.Administrateurs)) de partager la feuille avec ce compte,
-                        puis réessayez.</p>
+                    <h1>@T("Accès refusé")</h1>
+                    <p>@T("Le compte {0} n'a pas accès à la feuille de l'atelier.", Session.Email)</p>
+                    <p class="muted">@T("Demandez à l'administrateur ({0}) de partager la feuille avec ce compte, puis réessayez.", string.Join(", ", Config.Administrateurs))</p>
                     <div class="barre-actions centre-actions">
-                        @if (Config.ModeDriveFile) { <button class="btn" @onclick="Selectionner">Réessayer</button> }
-                        else { <button class="btn" @onclick="() => Acces.VerifierAsync()">Réessayer</button> }
-                        <button class="btn secondaire" @onclick="ChangerCompte">Utiliser un autre compte</button>
+                        @if (Config.ModeDriveFile) { <button class="btn" @onclick="Selectionner">@T("Réessayer")</button> }
+                        else { <button class="btn" @onclick="() => Acces.VerifierAsync()">@T("Réessayer")</button> }
+                        <button class="btn secondaire" @onclick="ChangerCompte">@T("Utiliser un autre compte")</button>
                     </div>
                     break;
                 case EtatAcces.Erreur:
-                    <h1>Impossible de lire la feuille</h1>
+                    <h1>@T("Impossible de lire la feuille")</h1>
                     <p class="alerte erreur">@Acces.Erreur</p>
-                    <button class="btn" @onclick="() => Acces.VerifierAsync()">Réessayer</button>
+                    <button class="btn" @onclick="() => Acces.VerifierAsync()">@T("Réessayer")</button>
                     break;
                 default:
-                    <h1>Chargement…</h1>
-                    <p class="muted">Lecture de la feuille de l'atelier.</p>
+                    <h1>@T("Chargement…")</h1>
+                    <p class="muted">@T("Lecture de la feuille de l'atelier.")</p>
                     @if (Session.Expiree)
                     {
-                        <button class="btn" @onclick="Reconnecter">Se reconnecter</button>
+                        <button class="btn" @onclick="Reconnecter">@T("Se reconnecter")</button>
                     }
                     break;
             }
             @if (Acces.Erreur is not null && Acces.Etat != EtatAcces.Erreur) { <p class="alerte erreur">@Acces.Erreur</p> }
-            <p class="petit"><button class="btn lien" @onclick="Deconnecter">Se déconnecter</button></p>
+            <p class="petit"><button class="btn lien" @onclick="Deconnecter">@T("Se déconnecter")</button></p>
+            <ChoixLangue />
         </div>
     </div>
 }
@@ -81,47 +81,47 @@ else
         <header class="entete">
             <a class="logo" href="">
                 <Pierres />
-                <span><strong>Atelier Igo</strong><small>AAFJ</small></span>
+                <span><strong>@T("Atelier Igo")</strong><small>AAFJ</small></span>
             </a>
             <nav class="menu">
-                <NavLink href="" Match="NavLinkMatch.All">Élèves</NavLink>
-                <NavLink href="seances">Séances</NavLink>
-                @if (Acces.PeutModifier) { <NavLink href="parties/nouvelle">Nouvelle partie</NavLink> }
-                <NavLink href="parties" Match="NavLinkMatch.All">Parties</NavLink>
-                <NavLink href="admin">Administration</NavLink>
+                <NavLink href="" Match="NavLinkMatch.All">@T("Élèves")</NavLink>
+                <NavLink href="seances">@T("Séances")</NavLink>
+                @if (Acces.PeutModifier) { <NavLink href="parties/nouvelle">@T("Nouvelle partie")</NavLink> }
+                <NavLink href="parties" Match="NavLinkMatch.All">@T("Parties")</NavLink>
+                <NavLink href="admin">@T("Administration")</NavLink>
             </nav>
             <div class="compte">
-                <span title="@Session.Email – @Acces.Role">@Session.NomAffiche</span>
-                <button class="btn lien" title="Relire la feuille" @onclick="Actualiser" disabled="@enCours">⟳</button>
-                <button class="btn lien" @onclick="Deconnecter">Déconnexion</button>
+                <ChoixLangue Compact="true" />
+                <span title="@($"{Session.Email} – {Acces.Role}")">@Session.NomAffiche</span>
+                <button class="btn lien" title="@T("Relire la feuille")" @onclick="Actualiser" disabled="@enCours">⟳</button>
+                <button class="btn lien" @onclick="Deconnecter">@T("Déconnexion")</button>
             </div>
         </header>
 
         @if (Session.Expiree)
         {
             <div class="bandeau">
-                Votre session Google a expiré (elle dure une heure). Reconnectez-vous :
-                une saisie en cours non validée sera perdue.
-                <button class="btn petit" @onclick="Reconnecter">Se reconnecter</button>
+                @T("Votre session Google a expiré (elle dure une heure). Reconnectez-vous : une saisie en cours non validée sera perdue.")
+                <button class="btn petit" @onclick="Reconnecter">@T("Se reconnecter")</button>
             </div>
         }
         else if (Atelier.StructureManquante.Count > 0)
         {
             <div class="bandeau">
-                La feuille doit être préparée (@string.Join(", ", Atelier.StructureManquante.Take(3))@(Atelier.StructureManquante.Count > 3 ? "…" : "")).
+                @T("La feuille doit être préparée ({0}).", string.Join(", ", Atelier.StructureManquante.Take(3)) + (Atelier.StructureManquante.Count > 3 ? "…" : ""))
                 @if (Acces.PeutModifier)
                 {
-                    <button class="btn petit" @onclick="Initialiser" disabled="@enCours">Préparer la feuille</button>
+                    <button class="btn petit" @onclick="Initialiser" disabled="@enCours">@T("Préparer la feuille")</button>
                 }
                 else
                 {
-                    <span>Demandez à un responsable de l'ouvrir dans l'application.</span>
+                    <span>@T("Demandez à un responsable de l'ouvrir dans l'application.")</span>
                 }
             </div>
         }
         else if (!Acces.PeutModifier)
         {
-            <div class="bandeau info">Consultation seule : votre compte peut lire la feuille mais pas la modifier.</div>
+            <div class="bandeau info">@T("Consultation seule : votre compte peut lire la feuille mais pas la modifier.")</div>
         }
         @if (erreur is not null)
         {
@@ -135,8 +135,8 @@ else
 }
 
 <div id="blazor-error-ui">
-    Une erreur inattendue s'est produite.
-    <a href="" class="reload">Recharger</a>
+    @T("Une erreur inattendue s'est produite.")
+    <a href="" class="reload">@T("Recharger")</a>
     <span class="dismiss">🗙</span>
 </div>
 

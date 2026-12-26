@@ -9,6 +9,8 @@ Application de suivi de l'atelier Igo (jeu de go) de l'association AAFJ :
 
 - **.NET 10 / Blazor WebAssembly** : le code s'exécute dans le navigateur. Hébergement statique gratuit sur GitHub Pages.
 - **Connexion Google** : seuls les comptes avec qui la feuille est partagée peuvent l'utiliser.
+- **Français / japonais** : la langue de l'interface se choisit sur l'écran de connexion et dans l'en-tête (FR / 日本).
+  Par défaut, c'est la langue du navigateur. La feuille Google reste en français (onglets, en-têtes, valeurs).
 - **Administrateur** : `aafj.igo@gmail.com`, propriétaire de la feuille.
 - **Mise en service** : voir **[docs/CONFIGURATION-GOOGLE.md](docs/CONFIGURATION-GOOGLE.md)**.
 
@@ -80,3 +82,10 @@ tests/AafjIgoAtelier.Tests  Tests unitaires, dont un faux serveur Google Sheets 
 
 La CI (GitHub Actions) compile, lance les tests, publie la PWA et vérifie dans Chrome sans interface que l'application démarre.
 Elle déploie ensuite sur GitHub Pages.
+
+## Traductions
+
+Les textes de l'interface sont écrits en français dans le code, entourés de `T("…")`, par exemple `@T("Séances")`.
+Leur traduction japonaise est dans `src/AafjIgoAtelier.Core/Langues/TextesJaponais.cs`.
+Un test fait échouer la CI si un texte n'a pas de traduction japonaise ou si ses paramètres `{0}` diffèrent.
+Pour ajouter une langue, il faut une nouvelle valeur de `Langue` et un nouveau dictionnaire sur le même modèle.

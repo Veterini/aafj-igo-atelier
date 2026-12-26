@@ -1,69 +1,69 @@
 @page "/eleves/{Identifiant}"
 @inherits PageAtelier
 
-<PageTitle>@(fiche?.Eleve.NomComplet ?? "Élève") – Atelier Igo AAFJ</PageTitle>
+<PageTitle>@((fiche?.Eleve.NomComplet ?? T("Élève")) + " – " + T("Atelier Igo") + " AAFJ")</PageTitle>
 
 @if (fiche is null)
 {
     <div class="carte">
-        <h1>Élève introuvable</h1>
-        <p>Aucun élève ne porte l'identifiant <code>@Identifiant</code>.</p>
-        <a class="btn" href="">Retour à la liste</a>
+        <h1>@T("Élève introuvable")</h1>
+        <p>@T("Aucun élève ne porte l'identifiant") <code>@Identifiant</code>.</p>
+        <a class="btn" href="">@T("Retour à la liste")</a>
     </div>
 }
 else if (fiche is not null)
 {
     var e = fiche.Eleve;
-    <a class="retour" href="">← Tous les élèves</a>
+    <a class="retour" href="">@T("← Tous les élèves")</a>
 
     <div class="titre-page">
         <div>
-            <h1>@e.Prenom @e.Nom @if (!e.Actif) { <span class="etiquette">inactif</span> }</h1>
-            <p class="muted"><code>@e.Identifiant</code> · @e.Niveau.Libelle() – classe @e.Classe · inscrit en @e.AnneeInscription</p>
+            <h1>@e.Prenom @e.Nom @if (!e.Actif) { <span class="etiquette">@T("inactif")</span> }</h1>
+            <p class="muted"><code>@e.Identifiant</code> · @e.Niveau.Libelle() – @T("classe {0} · inscrit en {1}", e.Classe, e.AnneeInscription)</p>
         </div>
         <div class="actions">
             @if (Acces.PeutModifier)
             {
-                <a class="btn" href="parties/nouvelle?noir=@e.Id">+ Partie</a>
-                <a class="btn secondaire" href="admin?eleve=@e.Id">Modifier</a>
+                <a class="btn" href="parties/nouvelle?noir=@e.Id">@T("+ Partie")</a>
+                <a class="btn secondaire" href="admin?eleve=@e.Id">@T("Modifier")</a>
             }
         </div>
     </div>
 
     <section class="stats">
         <div><strong><BadgeGrade Elo="e.Elo" /></strong><span>@e.Grade.Libelle</span></div>
-        <div><strong>@e.Elo.ToString("0")</strong><span>ELO (départ @e.EloInitial.ToString("0"))</span></div>
-        <div><strong>@(fiche.RangClassement > 0 ? $"{fiche.RangClassement}e" : "–")</strong><span>au classement</span></div>
-        <div><strong>@($"{fiche.Victoires} / {fiche.Defaites}" + (fiche.Nulles > 0 ? $" / {fiche.Nulles}" : ""))</strong><span>@("victoires / défaites" + (fiche.Nulles > 0 ? " / nulles" : ""))</span></div>
-        <div><strong>@fiche.NombrePresences</strong><span>@("présences" + (fiche.NombreSeances > 0 ? $" sur {fiche.NombreSeances} séances" : ""))</span></div>
+        <div><strong>@e.Elo.ToString("0")</strong><span>@T("ELO (départ {0})", e.EloInitial.ToString("0"))</span></div>
+        <div><strong>@(fiche.RangClassement > 0 ? T("{0}e", fiche.RangClassement) : "–")</strong><span>@T("au classement")</span></div>
+        <div><strong>@($"{fiche.Victoires} / {fiche.Defaites}" + (fiche.Nulles > 0 ? $" / {fiche.Nulles}" : ""))</strong><span>@(fiche.Nulles > 0 ? T("victoires / défaites / nulles") : T("victoires / défaites"))</span></div>
+        <div><strong>@fiche.NombrePresences</strong><span>@(fiche.NombreSeances > 0 ? T("présences sur {0} séances", fiche.NombreSeances) : T("présences"))</span></div>
     </section>
 
     <div class="carte">
-        <h2>Progression vers @(ProchainGrade(e) is { } g ? g.Libelle : "le sommet")</h2>
+        <h2>@(ProchainGrade(e) is { } g ? T("Progression vers {0}", g.Libelle) : T("Progression vers le sommet"))</h2>
         <ProgressionGrade Elo="e.Elo" />
         @if (points.Count > 1)
         {
-            <svg class="courbe" viewBox="0 0 @L @H" preserveAspectRatio="none" role="img" aria-label="Évolution de l'ELO">
+            <svg class="courbe" viewBox="0 0 @L @H" preserveAspectRatio="none" role="img" aria-label="@T("Évolution de l'ELO")">
                 @foreach (var seuil in Seuils())
                 {
                     <line x1="0" x2="@L" y1="@Y(seuil.Elo)" y2="@Y(seuil.Elo)" class="seuil" />
-                    @((MarkupString)$"<text x=\"4\" y=\"{Y(seuil.Elo, -3)}\" class=\"seuil-texte\">{seuil.Grade}</text>")
+                    @((MarkupString)$"<text x=\"4\" y=\"{Y(seuil.Elo, -3)}\" class=\"seuil-texte\">{seuil.Grade.Court}</text>")
                 }
                 <polyline points="@Polyligne()" class="trace" />
             </svg>
         }
         else
         {
-            <p class="muted">La courbe d'évolution apparaîtra après quelques parties.</p>
+            <p class="muted">@T("La courbe d'évolution apparaîtra après quelques parties.")</p>
         }
     </div>
 
     <div class="deux-colonnes">
         <div class="carte">
-            <h2>Dernières parties</h2>
+            <h2>@T("Dernières parties")</h2>
             @if (fiche.DernieresParties.Count == 0)
             {
-                <p class="muted">Aucune partie enregistrée.</p>
+                <p class="muted">@T("Aucune partie enregistrée.")</p>
             }
             else
             {
@@ -75,10 +75,10 @@ else if (fiche is not null)
                         var adv = estNoir ? p.Blanc : p.Noir;
                         var score = estNoir ? p.ScoreNoir : 1 - p.ScoreNoir;
                         <tr>
-                            <td class="muted">@p.Date.ToString("dd/MM/yy")</td>
+                            <td class="muted">@p.Date.ToString("d")</td>
                             <td><span class="pierre @(estNoir ? "noire" : "blanche")"></span></td>
                             <td><a href="eleves/@adv?.Identifiant">@adv?.NomComplet</a> <BadgeGrade Elo="estNoir ? p.EloBlancAvant : p.EloNoirAvant" /></td>
-                            <td><span class="resultat @(score > 0.75 ? "v" : score < 0.25 ? "d" : "n")">@(score > 0.75 ? "V" : score < 0.25 ? "D" : "N")</span></td>
+                            <td><span class="resultat @(score > 0.75 ? "v" : score < 0.25 ? "d" : "n")">@(score > 0.75 ? T("V") : score < 0.25 ? T("D") : T("N"))</span></td>
                             <td class="num"><Variation Valeur="estNoir ? p.VariationNoir : p.VariationBlanc" /></td>
                         </tr>
                     }
@@ -88,23 +88,23 @@ else if (fiche is not null)
         </div>
 
         <div class="carte">
-            <h2>Présences</h2>
+            <h2>@T("Présences")</h2>
             @if (fiche.DernieresPresences.Count == 0)
             {
-                <p class="muted">Aucune présence enregistrée.</p>
+                <p class="muted">@T("Aucune présence enregistrée.")</p>
             }
             else
             {
                 <ul class="liste-simple">
                     @foreach (var s in fiche.DernieresPresences)
                     {
-                        <li><a href="seances/@s.Id">@s.Date.ToString("dddd d MMMM yyyy")</a> <span class="muted">@s.Theme</span></li>
+                        <li><a href="seances/@s.Id">@s.Date.ToString("D")</a> <span class="muted">@s.Theme</span></li>
                     }
                 </ul>
             }
             @if (!string.IsNullOrWhiteSpace(e.Notes))
             {
-                <h2>Notes</h2>
+                <h2>@T("Notes")</h2>
                 <p class="notes">@e.Notes</p>
             }
         </div>

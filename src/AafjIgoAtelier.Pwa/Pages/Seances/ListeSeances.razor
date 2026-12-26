@@ -1,16 +1,16 @@
 @page "/seances"
 @inherits PageAtelier
 
-<PageTitle>Séances – Atelier Igo AAFJ</PageTitle>
+<PageTitle>@T("Séances – Atelier Igo AAFJ")</PageTitle>
 
 <div class="titre-page">
     <div>
-        <h1>Séances</h1>
-        <p class="muted">@(Acces.PeutModifier ? "Créez une séance puis cochez les élèves présents." : "Séances et présences de l'atelier.")</p>
+        <h1>@T("Séances")</h1>
+        <p class="muted">@(Acces.PeutModifier ? T("Créez une séance puis cochez les élèves présents.") : T("Séances et présences de l'atelier."))</p>
     </div>
     <div class="bascule">
-        <button class="@(onglet == "seances" ? "actif" : "")" @onclick='() => onglet = "seances"'>Séances</button>
-        <button class="@(onglet == "assiduite" ? "actif" : "")" @onclick="AfficherAssiduite">Assiduité</button>
+        <button class="@(onglet == "seances" ? "actif" : "")" @onclick='() => onglet = "seances"'>@T("Séances")</button>
+        <button class="@(onglet == "assiduite" ? "actif" : "")" @onclick="AfficherAssiduite">@T("Assiduité")</button>
     </div>
 </div>
 
@@ -21,41 +21,41 @@
     @if (Acces.PeutModifier)
     {
     <div class="carte">
-        <h2>Nouvelle séance</h2>
+        <h2>@T("Nouvelle séance")</h2>
         <div class="grille-champs">
-            <label>Date <input type="date" @bind="nouvelle.Date" /></label>
-            <label>Thème <input type="text" maxlength="200" @bind="nouvelle.Theme" placeholder="ex. Les shichō" /></label>
-            <label>Lieu <input type="text" maxlength="200" @bind="nouvelle.Lieu" placeholder="ex. CDI" /></label>
+            <label>@T("Date") <input type="date" @bind="nouvelle.Date" /></label>
+            <label>@T("Thème") <input type="text" maxlength="200" @bind="nouvelle.Theme" placeholder="@T("ex. Les shichō")" /></label>
+            <label>@T("Lieu") <input type="text" maxlength="200" @bind="nouvelle.Lieu" placeholder="@T("ex. CDI")" /></label>
         </div>
         <div class="barre-actions">
-            <button class="btn" disabled="@EnCours" @onclick="Creer">Créer et faire l'appel</button>
+            <button class="btn" disabled="@EnCours" @onclick="Creer">@T("Créer et faire l'appel")</button>
         </div>
     </div>
     }
 
     <section class="filtres">
-        <label>Du <input type="date" @bind="du" @bind:after="Rechercher" /></label>
-        <label>Au <input type="date" @bind="au" @bind:after="Rechercher" /></label>
-        <input type="search" placeholder="Thème, lieu, notes…" @bind="texte" @bind:event="oninput" @bind:after="Rechercher" />
-        <button class="btn lien" @onclick="Reinitialiser">Effacer</button>
+        <label>@T("Du") <input type="date" @bind="du" @bind:after="Rechercher" /></label>
+        <label>@T("Au") <input type="date" @bind="au" @bind:after="Rechercher" /></label>
+        <input type="search" placeholder="@T("Thème, lieu, notes…")" @bind="texte" @bind:event="oninput" @bind:after="Rechercher" />
+        <button class="btn lien" @onclick="Reinitialiser">@T("Effacer")</button>
     </section>
 
     @if (liste.Count == 0)
     {
-        <div class="vide">Aucune séance trouvée.</div>
+        <div class="vide">@T("Aucune séance trouvée.")</div>
     }
     else
     {
         <div class="table-scroll">
             <table class="table cliquable">
                 <thead>
-                    <tr><th>Date</th><th>Thème</th><th class="masque-mobile">Lieu</th><th class="num">Présents</th><th class="num">Parties</th></tr>
+                    <tr><th>@T("Date")</th><th>@T("Thème")</th><th class="masque-mobile">@T("Lieu")</th><th class="num">@T("Présents")</th><th class="num">@T("Parties")</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var s in liste)
                     {
                         <tr @onclick='() => Nav.NavigateTo($"seances/{s.Id}")'>
-                            <td><a href="seances/@s.Id">@s.Date.ToString("ddd d MMM yyyy")</a></td>
+                            <td><a href="seances/@s.Id">@s.Date.ToString("D")</a></td>
                             <td>@s.Theme</td>
                             <td class="masque-mobile">@s.Lieu</td>
                             <td class="num"><strong>@s.NombrePresents</strong></td>
@@ -70,17 +70,17 @@
 else
 {
     <section class="filtres">
-        <label>Du <input type="date" @bind="duAssiduite" @bind:after="ChargerAssiduite" /></label>
-        <label>Au <input type="date" @bind="auAssiduite" @bind:after="ChargerAssiduite" /></label>
+        <label>@T("Du") <input type="date" @bind="duAssiduite" @bind:after="ChargerAssiduite" /></label>
+        <label>@T("Au") <input type="date" @bind="auAssiduite" @bind:after="ChargerAssiduite" /></label>
     </section>
 
     @if (assiduite is not null)
     {
-        <p class="muted">@(assiduite.FirstOrDefault()?.Seances ?? 0) séance(s) sur la période.</p>
+        <p class="muted">@T("{0} séance(s) sur la période.", assiduite.FirstOrDefault()?.Seances ?? 0)</p>
         <div class="table-scroll">
             <table class="table">
                 <thead>
-                    <tr><th>Élève</th><th>Classe</th><th class="num">Présences</th><th>Taux</th></tr>
+                    <tr><th>@T("Élève")</th><th>@T("Classe")</th><th class="num">@T("Présences")</th><th>@T("Taux")</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var a in assiduite)

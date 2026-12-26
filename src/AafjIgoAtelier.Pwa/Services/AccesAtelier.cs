@@ -1,3 +1,4 @@
+using static AafjIgoAtelier.Core.Langues.Textes;
 using System.Net;
 using AafjIgoAtelier.Donnees;
 using AafjIgoAtelier.Donnees.Google;
@@ -44,7 +45,7 @@ public class AccesAtelier(SessionGoogle session, ConfigAtelier config, ClientDri
         && (config.Administrateurs.Any(a => string.Equals(a.Trim(), e, StringComparison.OrdinalIgnoreCase))
             || Fichier?.Proprietaires.Any(p => string.Equals(p, e, StringComparison.OrdinalIgnoreCase)) == true);
 
-    public string Role => EstAdministrateur ? "Administrateur" : PeutModifier ? "Responsable" : "Consultation";
+    public string Role => EstAdministrateur ? T("Administrateur") : PeutModifier ? T("Responsable") : T("Consultation");
 
     public event Action? Change;
 
@@ -86,9 +87,9 @@ public class AccesAtelier(SessionGoogle session, ConfigAtelier config, ClientDri
             choisie = await js.InvokeAsync<string?>("igoGoogle.choisirFeuille",
                 session.JetonActuel, config.ApiKey, config.NumeroProjet, config.SpreadsheetId);
         }
-        catch (JSException ex)
+        catch (JSException)
         {
-            Erreur = ex.Message;
+            Erreur = T("Le sélecteur Google n'a pas pu s'ouvrir (connexion internet ?).");
             Change?.Invoke();
             return;
         }
@@ -96,7 +97,7 @@ public class AccesAtelier(SessionGoogle session, ConfigAtelier config, ClientDri
         if (choisie is null) return; // annulé
         if (choisie != config.SpreadsheetId)
         {
-            Erreur = "Ce n'est pas la feuille de l'atelier : sélectionnez la feuille partagée par l'association.";
+            Erreur = T("Ce n'est pas la feuille de l'atelier : sélectionnez la feuille partagée par l'association.");
             Change?.Invoke();
             return;
         }

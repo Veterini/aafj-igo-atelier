@@ -1,3 +1,4 @@
+using static AafjIgoAtelier.Core.Langues.Textes;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -12,7 +13,7 @@ public interface IFournisseurJeton
     ValueTask<string> ObtenirJetonAsync();
 }
 
-public class SessionExpireeException() : Exception("Votre session Google a expiré : reconnectez-vous.");
+public class SessionExpireeException() : Exception(T("Votre session Google a expiré : reconnectez-vous."));
 
 /// <summary>Erreur renvoyée par une API Google.</summary>
 public class ErreurGoogleException(HttpStatusCode statut, string message) : Exception(message)
@@ -49,11 +50,11 @@ public abstract class ClientGoogleBase(HttpClient http, IFournisseurJeton jetons
         try { detail = JsonNode.Parse(texte)?["error"]?["message"]?.GetValue<string>(); } catch { /* corps non JSON */ }
         return statut switch
         {
-            HttpStatusCode.Forbidden => "Accès refusé par Google : votre compte n'a pas les droits nécessaires sur la feuille de l'atelier"
-                                        + (detail is null ? "." : $" ({detail})."),
-            HttpStatusCode.NotFound => "Feuille introuvable, ou pas encore autorisée pour cette application.",
-            HttpStatusCode.TooManyRequests => "Trop de requêtes envoyées à Google : réessayez dans une minute.",
-            _ => $"Erreur Google ({(int)statut}) : {detail ?? texte}",
+            HttpStatusCode.Forbidden => T("Accès refusé par Google : votre compte n'a pas les droits nécessaires sur la feuille de l'atelier.")
+                                        + (detail is null ? "" : $" ({detail})"),
+            HttpStatusCode.NotFound => T("Feuille introuvable, ou pas encore autorisée pour cette application."),
+            HttpStatusCode.TooManyRequests => T("Trop de requêtes envoyées à Google : réessayez dans une minute."),
+            _ => T("Erreur Google ({0}) : {1}", (int)statut, detail ?? texte),
         };
     }
 

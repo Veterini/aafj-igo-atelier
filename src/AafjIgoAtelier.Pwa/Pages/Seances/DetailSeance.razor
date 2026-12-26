@@ -1,29 +1,29 @@
 @page "/seances/{Id:int}"
 @inherits PageAtelier
 
-<PageTitle>Séance du @(seance?.Date.ToString("dd/MM/yyyy")) – Atelier Igo AAFJ</PageTitle>
+<PageTitle>@(T("Séance du {0}", seance?.Date.ToString("d")) + " – " + T("Atelier Igo") + " AAFJ")</PageTitle>
 
 @if (seance is null)
 {
     <div class="carte">
-        <h1>Séance introuvable</h1>
-        <a class="btn" href="seances">Retour aux séances</a>
+        <h1>@T("Séance introuvable")</h1>
+        <a class="btn" href="seances">@T("Retour aux séances")</a>
     </div>
 }
 else if (seance is not null)
 {
-    <a class="retour" href="seances">← Toutes les séances</a>
+    <a class="retour" href="seances">@T("← Toutes les séances")</a>
 
     <div class="titre-page">
         <div>
-            <h1>Séance du @seance.Date.ToString("dddd d MMMM yyyy")</h1>
+            <h1>@T("Séance du {0}", seance.Date.ToString("D"))</h1>
             <p class="muted">@seance.Theme @(seance.Lieu is null ? "" : $"· {seance.Lieu}")</p>
         </div>
         @if (Acces.PeutModifier)
         {
             <div class="actions">
-                <a class="btn" href="parties/nouvelle?seance=@seance.Id">+ Partie pendant cette séance</a>
-                <button class="btn secondaire" @onclick="() => edition = !edition">Modifier</button>
+                <a class="btn" href="parties/nouvelle?seance=@seance.Id">@T("+ Partie pendant cette séance")</a>
+                <button class="btn secondaire" @onclick="() => edition = !edition">@T("Modifier")</button>
             </div>
         }
     </div>
@@ -33,23 +33,23 @@ else if (seance is not null)
     @if (edition)
     {
         <div class="carte">
-            <h2>Modifier la séance</h2>
+            <h2>@T("Modifier la séance")</h2>
             <div class="grille-champs">
-                <label>Date <input type="date" @bind="formDate" /></label>
-                <label>Thème <input type="text" maxlength="200" @bind="formTheme" /></label>
-                <label>Lieu <input type="text" maxlength="200" @bind="formLieu" /></label>
+                <label>@T("Date") <input type="date" @bind="formDate" /></label>
+                <label>@T("Thème") <input type="text" maxlength="200" @bind="formTheme" /></label>
+                <label>@T("Lieu") <input type="text" maxlength="200" @bind="formLieu" /></label>
             </div>
-            <label class="pleine">Notes <textarea rows="3" maxlength="4000" @bind="formNotes"></textarea></label>
+            <label class="pleine">@T("Notes") <textarea rows="3" maxlength="4000" @bind="formNotes"></textarea></label>
             <div class="barre-actions">
-                <button class="btn" disabled="@EnCours" @onclick="Enregistrer">Enregistrer</button>
+                <button class="btn" disabled="@EnCours" @onclick="Enregistrer">@T("Enregistrer")</button>
                 @if (confirmerSuppression)
                 {
-                    <button class="btn danger" @onclick="Supprimer">Confirmer la suppression</button>
-                    <button class="btn lien" @onclick="() => confirmerSuppression = false">Annuler</button>
+                    <button class="btn danger" @onclick="Supprimer">@T("Confirmer la suppression")</button>
+                    <button class="btn lien" @onclick="() => confirmerSuppression = false">@T("Annuler")</button>
                 }
                 else
                 {
-                    <button class="btn lien danger-texte" @onclick="() => confirmerSuppression = true">Supprimer la séance</button>
+                    <button class="btn lien danger-texte" @onclick="() => confirmerSuppression = true">@T("Supprimer la séance")</button>
                 }
             </div>
         </div>
@@ -62,11 +62,11 @@ else if (seance is not null)
     <div class="deux-colonnes large-gauche">
         <div class="carte">
             <div class="titre-carte">
-                <h2>Appel <span class="compteur">@presents.Count @(presents.Count > 1 ? "présents" : "présent")</span></h2>
+                <h2>@T("Appel") <span class="compteur">@(presents.Count > 1 ? T("{0} présents", presents.Count) : T("{0} présent", presents.Count))</span></h2>
                 <div class="filtres compact">
-                    <input type="search" placeholder="Filtrer…" @bind="filtre" @bind:event="oninput" />
+                    <input type="search" placeholder="@T("Filtrer…")" @bind="filtre" @bind:event="oninput" />
                     <select @bind="niveau">
-                        <option value="">Tous niveaux</option>
+                        <option value="">@T("Tous niveaux")</option>
                         @foreach (var n in NiveauExtensions.Tous)
                         {
                             <option value="@n">@n.Abrege()</option>
@@ -77,7 +77,7 @@ else if (seance is not null)
 
             @if (eleves.Count == 0)
             {
-                <p class="muted">Aucun élève actif. <a href="admin">Inscrire des élèves</a></p>
+                <p class="muted">@T("Aucun élève actif.") <a href="admin">@T("Inscrire des élèves")</a></p>
             }
             else
             {
@@ -100,10 +100,10 @@ else if (seance is not null)
         </div>
 
         <div class="carte">
-            <h2>Parties de la séance</h2>
+            <h2>@T("Parties de la séance")</h2>
             @if (seance.Parties.Count == 0)
             {
-                <p class="muted">Aucune partie enregistrée pour cette séance.</p>
+                <p class="muted">@T("Aucune partie enregistrée pour cette séance.")</p>
             }
             else
             {
@@ -113,7 +113,7 @@ else if (seance is not null)
                         <li>
                             <span class="pierre noire"></span> <a href="eleves/@p.Noir?.Identifiant">@p.Noir?.NomComplet</a>
                             <Variation Valeur="p.VariationNoir" />
-                            <span class="muted">vs</span>
+                            <span class="muted">@T("vs")</span>
                             <span class="pierre blanche"></span> <a href="eleves/@p.Blanc?.Identifiant">@p.Blanc?.NomComplet</a>
                             <Variation Valeur="p.VariationBlanc" />
                         </li>
@@ -184,7 +184,7 @@ else if (seance is not null)
 
     private async Task Enregistrer()
     {
-        if (await Executer(() => Atelier.ModifierSeanceAsync(Id, formDate, formTheme, formLieu, formNotes), "Séance mise à jour."))
+        if (await Executer(() => Atelier.ModifierSeanceAsync(Id, formDate, formTheme, formLieu, formNotes), T("Séance mise à jour.")))
         {
             formulairePour = null;
             edition = false;
