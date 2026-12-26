@@ -1,5 +1,6 @@
 using System.Globalization;
 using AafjIgoAtelier.Core.Langues;
+using Microsoft.JSInterop;
 using AafjIgoAtelier.Core.Rating;
 using AafjIgoAtelier.Donnees;
 using AafjIgoAtelier.Donnees.Google;
@@ -53,7 +54,7 @@ var hote = builder.Build();
 
 // Langue de l'interface (français ou japonais) : choix enregistré, sinon langue du navigateur.
 // Elle fixe aussi le format des dates et des nombres.
-var js = hote.Services.GetRequiredService<Microsoft.JSInterop.IJSRuntime>();
+var js = hote.Services.GetRequiredService<IJSRuntime>();
 Textes.Definir(Textes.Depuis(await js.InvokeAsync<string?>("igoGoogle.langue")));
 await js.InvokeVoidAsync("igoGoogle.definirLangueDocument", Textes.Code);
 
