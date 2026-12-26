@@ -58,6 +58,10 @@ jobs:
           # La bibliothèque de connexion Google doit se charger sans erreur.
           ! grep -o "Impossible de charger" connexion.html
           grep -o "pas encore configurée" non-configure.html
+          # Retour de Google sans connexion lancée par cet onglet : refusé avec un message, adresse nettoyée.
+          rendu "http://localhost:8001/aafj-igo-atelier/#error=access_denied&state=inconnu" > retour.html
+          grep -o "invalide ou expirée" retour.html
+          grep -o "Se connecter avec Google" retour.html
           ! grep -q "blazor-error-ui\" style=\"display: block" connexion.html
       - uses: actions/upload-pages-artifact@v3
         with:

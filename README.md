@@ -17,7 +17,7 @@ Application de suivi de l'atelier Igo (jeu de go) de l'association AAFJ :
 ```
 Téléphone / ordinateur (navigateur)
  └─ PWA Blazor WebAssembly  (GitHub Pages, fichiers statiques)
-     ├─ Google Identity Services → jeton OAuth de l'utilisateur (portée drive.file)
+     ├─ Connexion OAuth 2.0 par redirection → jeton de l'utilisateur (portée drive.file)
      ├─ Google Sheets API        → lecture / écriture de la feuille de l'atelier
      └─ Google Drive API         → droits de l'utilisateur, gestion du partage (administration)
 ```

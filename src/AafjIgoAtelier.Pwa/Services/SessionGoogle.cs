@@ -40,6 +40,7 @@ public class SessionGoogle(IJSRuntime js, ConfigAtelier config, HttpClient http)
 {
     private const string CleSession = "igo.session";
     private const string CleDernierEmail = "igo.email";
+    private const string CleResultat = "igo.oauth.resultat";
 
     private string? _jeton;
     private DateTime _expireLe;
@@ -53,11 +54,35 @@ public class SessionGoogle(IJSRuntime js, ConfigAtelier config, HttpClient http)
 
     public event Action? Change;
 
+    /// <summary>Message à afficher si le retour de Google signale une erreur (annulation, état invalide…).</summary>
+    public string? ErreurConnexion { get; private set; }
+
+    /// <summary>
+    /// Au démarrage : récupère le jeton renvoyé par Google après une redirection
+    /// (mis de côté par le script de index.html), sinon la session de l'onglet en cours.
+    /// </summary>
     public async Task InitialiserAsync()
     {
         if (_initialise || !config.EstConfiguree) return;
-        await js.InvokeVoidAsync("igoGoogle.init", config.ClientId, config.Portees);
         _initialise = true;
+
+        var retour = await js.InvokeAsync<string?>("igoGoogle.lire", CleResultat, false);
+        if (retour is not null)
+        {
+            await js.InvokeVoidAsync("igoGoogle.stocker", CleResultat, null, false);
+            try
+            {
+                var r = JsonNode.Parse(retour)!;
+                if (r["erreur"]?.GetValue<string>() is { } erreur)
+                    ErreurConnexion = erreur;
+                else if (r["jeton"]?.GetValue<string>() is { Length: > 0 } jeton)
+                {
+                    await OuvrirSessionAsync(jeton, r["expireDans"]?.GetValue<double>() ?? 3600);
+                    return;
+                }
+            }
+            catch (Exception) { ErreurConnexion = "Réponse de connexion Google illisible : réessayez."; }
+        }
 
         var brut = await js.InvokeAsync<string?>("igoGoogle.lire", CleSession, false);
         if (brut is null) return;
@@ -78,16 +103,22 @@ public class SessionGoogle(IJSRuntime js, ConfigAtelier config, HttpClient http)
         catch (Exception) { /* état corrompu : on l'ignore */ }
     }
 
-    /// <summary>Ouvre la fenêtre de connexion Google (à appeler depuis un clic).</summary>
+    /// <summary>
+    /// Quitte l'application pour les écrans de connexion Google (redirection pleine page).
+    /// Google revient ensuite sur la même page de l'application, avec le jeton.
+    /// </summary>
     public async Task ConnecterAsync(bool forcerChoixCompte = false)
     {
-        await InitialiserAsync();
+        ErreurConnexion = null;
         var indice = Email ?? await js.InvokeAsync<string?>("igoGoogle.lire", CleDernierEmail, true);
-        var r = JsonNode.Parse(await js.InvokeAsync<string>("igoGoogle.demanderJeton",
-            forcerChoixCompte ? null : indice, forcerChoixCompte ? "select_account" : ""))!;
+        await js.InvokeVoidAsync("igoGoogle.redirigerVersGoogle", config.ClientId, config.Portees,
+            forcerChoixCompte ? null : indice, forcerChoixCompte ? "select_account" : null);
+    }
 
-        _jeton = r["jeton"]!.GetValue<string>();
-        _expireLe = DateTime.UtcNow.AddSeconds(Math.Max(60, r["expireDans"]!.GetValue<int>() - 120));
+    private async Task OuvrirSessionAsync(string jeton, double expireDans)
+    {
+        _jeton = jeton;
+        _expireLe = DateTime.UtcNow.AddSeconds(Math.Max(60, expireDans - 120));
 
         using var req = new HttpRequestMessage(HttpMethod.Get, "https://www.googleapis.com/oauth2/v3/userinfo");
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _jeton);
@@ -109,7 +140,7 @@ public class SessionGoogle(IJSRuntime js, ConfigAtelier config, HttpClient http)
                 ["nom"] = Nom,
                 ["prenom"] = Prenom,
             }.ToJsonString(), false);
-        await js.InvokeVoidAsync("igoGoogle.stocker", CleDernierEmail, Email, true);
+        if (Email is not null) await js.InvokeVoidAsync("igoGoogle.stocker", CleDernierEmail, Email, true);
         Change?.Invoke();
     }
 

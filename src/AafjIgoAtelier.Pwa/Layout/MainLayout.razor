@@ -100,7 +100,8 @@ else
         @if (Session.Expiree)
         {
             <div class="bandeau">
-                Votre session Google a expiré (elle dure une heure).
+                Votre session Google a expiré (elle dure une heure). Reconnectez-vous :
+                une saisie en cours non validée sera perdue.
                 <button class="btn petit" @onclick="Reconnecter">Se reconnecter</button>
             </div>
         }
@@ -151,6 +152,7 @@ else
         try
         {
             await Session.InitialiserAsync();
+            erreur = Session.ErreurConnexion;
             if (Session.Connecte && !Session.Expiree && Acces.Etat == EtatAcces.Inconnu)
                 await Acces.VerifierAsync();
         }
@@ -177,25 +179,16 @@ else
         finally { enCours = false; }
     }
 
-    private Task Connecter() => Agir(async () =>
-    {
-        await Session.ConnecterAsync();
-        await Acces.VerifierAsync();
-    });
+    // Les trois actions suivantes quittent la page pour Google ; la suite se passe au retour (OnInitializedAsync).
+    private Task Connecter() => Agir(() => Session.ConnecterAsync());
 
     private Task ChangerCompte() => Agir(async () =>
     {
-        Acces.Reinitialiser();
+        await Session.DeconnecterAsync();
         await Session.ConnecterAsync(forcerChoixCompte: true);
-        await Acces.VerifierAsync();
     });
 
-    private Task Reconnecter() => Agir(async () =>
-    {
-        await Session.ConnecterAsync();
-        if (Acces.Etat == EtatAcces.Pret) await Atelier.ChargerAsync();
-        else await Acces.VerifierAsync();
-    });
+    private Task Reconnecter() => Agir(() => Session.ConnecterAsync());
 
     private Task Selectionner() => Agir(() => Acces.SelectionnerFeuilleAsync());
 

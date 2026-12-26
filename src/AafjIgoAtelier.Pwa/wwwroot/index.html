@@ -12,6 +12,31 @@
             var depot = location.pathname.split('/')[1];
             if (depot) document.querySelector('base').setAttribute('href', '/' + depot + '/');
         }
+
+        // Retour des écrans de connexion Google (redirection pleine page) : le jeton arrive dans l'URL
+        // (#access_token=…). On le met de côté pour l'application, puis on nettoie l'adresse et on revient
+        // sur la page d'où la connexion a été lancée, avant le démarrage de Blazor.
+        (function () {
+            var h = location.hash;
+            if (!h || (h.indexOf('access_token=') < 0 && h.indexOf('error=') < 0)) return;
+            var p = new URLSearchParams(h.substring(1));
+            var attendu = null, retour = '';
+            try {
+                attendu = sessionStorage.getItem('igo.oauth.etat');
+                retour = sessionStorage.getItem('igo.oauth.retour') || '';
+                sessionStorage.removeItem('igo.oauth.etat');
+                sessionStorage.removeItem('igo.oauth.retour');
+            } catch (e) { }
+            var resultat;
+            if (!attendu || p.get('state') !== attendu)
+                resultat = { erreur: 'Réponse de connexion Google invalide ou expirée : réessayez.' };
+            else if (p.get('error'))
+                resultat = { erreur: p.get('error') === 'access_denied' ? 'Connexion annulée.' : 'Erreur de connexion Google : ' + p.get('error') };
+            else
+                resultat = { jeton: p.get('access_token'), expireDans: Number(p.get('expires_in') || 3600), portees: p.get('scope') || '' };
+            try { sessionStorage.setItem('igo.oauth.resultat', JSON.stringify(resultat)); } catch (e) { }
+            history.replaceState(null, '', document.querySelector('base').href + retour);
+        })();
     </script>
     <meta name="theme-color" content="#1c1a17" />
     <meta name="description" content="Suivi de l'atelier Igo de l'AAFJ : élèves, séances, parties et classement kyu/dan." />

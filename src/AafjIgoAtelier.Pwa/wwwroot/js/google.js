@@ -1,9 +1,16 @@
-// Pont entre l'application Blazor et les bibliothèques Google du navigateur :
-// Google Identity Services (connexion / jeton OAuth) et Google Picker (autorisation de la feuille).
+// Pont entre l'application Blazor et Google, côté navigateur.
+//
+// Connexion : redirection en pleine page vers Google (OAuth 2.0 pour applications web côté client).
+// L'application cède sa place aux écrans Google, puis Google revient sur l'adresse de l'application
+// avec le jeton dans l'URL (#access_token=…). Ce retour est lu par le script de index.html avant le
+// démarrage de Blazor. Contrairement à une fenêtre pop-up, cela fonctionne aussi sur téléphone,
+// même si le navigateur recharge la page pendant la connexion.
+//
+// Sélection de la feuille : Google Picker (portée drive.file).
 window.igoGoogle = (() => {
     const scripts = {};
-    let clientJeton = null;
-    let enAttente = null;
+    const CLE_ETAT = 'igo.oauth.etat';
+    const CLE_RETOUR = 'igo.oauth.retour';
 
     function charger(src) {
         return scripts[src] ??= new Promise((ok, ko) => {
@@ -16,42 +23,47 @@ window.igoGoogle = (() => {
         });
     }
 
-    function terminer(fn) {
-        const p = enAttente;
-        enAttente = null;
-        if (p) fn(p);
+    function adresseApplication() {
+        // Adresse de base de l'application (ex. https://veterini.github.io/aafj-igo-atelier/).
+        // Elle doit figurer telle quelle dans les « URI de redirection autorisés » de l'identifiant client.
+        return document.querySelector('base').href;
     }
 
-    async function init(clientId, portees) {
-        await charger('https://accounts.google.com/gsi/client');
-        clientJeton = google.accounts.oauth2.initTokenClient({
+    function aleatoire() {
+        const octets = new Uint8Array(16);
+        crypto.getRandomValues(octets);
+        return Array.from(octets, o => o.toString(16).padStart(2, '0')).join('');
+    }
+
+    // Quitte l'application pour les écrans de connexion Google.
+    function redirigerVersGoogle(clientId, portees, indiceEmail, invite) {
+        const base = adresseApplication();
+        const etat = aleatoire();
+        // Page à retrouver au retour (ex. « seances/3 »).
+        const retour = location.href.startsWith(base) ? location.href.substring(base.length).split('#')[0] : '';
+        sessionStorage.setItem(CLE_ETAT, etat);
+        sessionStorage.setItem(CLE_RETOUR, retour);
+
+        const p = new URLSearchParams({
             client_id: clientId,
+            redirect_uri: base,
+            response_type: 'token',
             scope: portees,
-            callback: r => terminer(p => r.error
-                ? p.reject(new Error(r.error_description || r.error))
-                : p.resolve(JSON.stringify({ jeton: r.access_token, expireDans: Number(r.expires_in || 3600), portees: r.scope || '' }))),
-            error_callback: e => terminer(p => p.reject(new Error(
-                e.type === 'popup_closed' ? 'Connexion annulée.'
-                    : e.type === 'popup_failed_to_open' ? 'La fenêtre de connexion Google a été bloquée : autorisez les fenêtres pop-up pour ce site.'
-                        : (e.message || e.type || 'Erreur de connexion Google.')))),
+            include_granted_scopes: 'true',
+            state: etat,
         });
+        if (invite) p.set('prompt', invite);
+        if (indiceEmail) p.set('login_hint', indiceEmail);
+        location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + p.toString());
     }
 
-    // Doit être appelé suite à un clic (sinon la fenêtre Google est bloquée par le navigateur).
-    function demanderJeton(indiceEmail, invite) {
-        if (!clientJeton) return Promise.reject(new Error('Connexion Google non initialisée.'));
-        return new Promise((resolve, reject) => {
-            enAttente = { resolve, reject };
-            const options = { prompt: invite || '' };
-            if (indiceEmail) options.login_hint = indiceEmail;
-            clientJeton.requestAccessToken(options);
-        });
-    }
-
-    function revoquer(jeton) {
-        return new Promise(ok => {
-            try { google.accounts.oauth2.revoke(jeton, () => ok()); } catch { ok(); }
-        });
+    async function revoquer(jeton) {
+        try {
+            await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(jeton), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            });
+        } catch { /* hors ligne : le jeton expirera de lui-même */ }
     }
 
     // Ouvre le sélecteur Google Drive, pré-positionné sur la feuille de l'atelier.
@@ -91,5 +103,5 @@ window.igoGoogle = (() => {
         try { return (durable ? localStorage : sessionStorage).getItem(cle); } catch { return null; }
     }
 
-    return { init, demanderJeton, revoquer, choisirFeuille, stocker, lire };
+    return { redirigerVersGoogle, revoquer, choisirFeuille, stocker, lire };
 })();

@@ -33,7 +33,10 @@ Connecté avec **aafj.igo@gmail.com** sur <https://console.cloud.google.com/> :
    - **Origines JavaScript autorisées** :
      - `https://veterini.github.io` (GitHub Pages)
      - `http://localhost:5098` (développement)
-   - Pas d'URI de redirection nécessaire.
+   - **URI de redirection autorisés**. La connexion se fait par redirection en pleine page : Google revient
+     sur l'adresse exacte de l'application, barre oblique finale comprise.
+     - `https://veterini.github.io/aafj-igo-atelier/`
+     - `http://localhost:5098/`
    - Notez l'**ID client** (`….apps.googleusercontent.com`).
 5. **Identifiants → Créer des identifiants → Clé API** (utilisée par le sélecteur de fichiers Google) :
    - **Restrictions relatives aux applications** : *Sites Web (référents HTTP)* → `https://veterini.github.io/*` et `http://localhost:5098/*`
@@ -86,7 +89,9 @@ La protection repose sur les origines autorisées, les restrictions de la clé e
 ## Notes
 
 - **Session** : le jeton Google dure une heure. Ensuite, un bandeau propose de se reconnecter en un clic.
-- **Fenêtres pop-up** : la connexion Google s'ouvre dans une petite fenêtre ; le navigateur doit l'autoriser pour ce site.
+- **Connexion par redirection** : le bouton de connexion quitte l'application pour les écrans Google, puis Google ramène
+  sur la page de départ. Cela fonctionne aussi sur téléphone, où les fenêtres pop-up sont peu fiables.
+  En cas d'erreur `redirect_uri_mismatch`, vérifiez les URI de redirection ci-dessus.
 - **Mode `spreadsheets`** (facultatif) : avec `"ModeAcces": "spreadsheets"`, il n'y a plus d'étape de sélection de la feuille.
   En contrepartie, la portée demandée est *sensible* et Google impose une procédure de validation de l'application. Déconseillé.
 - **Développement local** : `dotnet run --project src/AafjIgoAtelier.Pwa`, puis <http://localhost:5098>.
