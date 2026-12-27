@@ -1,12 +1,12 @@
 @page "/parties/nouvelle"
 @inherits PageAtelier
 
-<PageTitle>Nouvelle partie – Atelier Igo AAFJ</PageTitle>
+<PageTitle>@T("Nouvelle partie – Atelier Igo AAFJ")</PageTitle>
 
 <div class="titre-page">
     <div>
-        <h1>Enregistrer une partie</h1>
-        <p class="muted">Le classement ELO des deux élèves est mis à jour immédiatement.</p>
+        <h1>@T("Enregistrer une partie")</h1>
+        <p class="muted">@T("Le classement ELO des deux élèves est mis à jour immédiatement.")</p>
     </div>
 </div>
 
@@ -14,19 +14,19 @@
 
 @if (!Acces.PeutModifier)
 {
-    <div class="vide">Votre compte est en consultation seule : il ne peut pas enregistrer de partie.</div>
+    <div class="vide">@T("Votre compte est en consultation seule : il ne peut pas enregistrer de partie.")</div>
 }
 else if (eleves.Count < 2)
 {
-    <div class="vide">Il faut au moins deux élèves actifs. <a href="admin">Inscrire des élèves</a></div>
+    <div class="vide">@T("Il faut au moins deux élèves actifs.") <a href="admin">@T("Inscrire des élèves")</a></div>
 }
 else
 {
     <div class="partie-form">
         <div class="joueurs">
             <div class="joueur carte">
-                <h2><span class="pierre noire"></span> Noir</h2>
-                <input type="search" placeholder="Filtrer…" @bind="filtreNoir" @bind:event="oninput" />
+                <h2><span class="pierre noire"></span> @T("Noir")</h2>
+                <input type="search" placeholder="@T("Filtrer…")" @bind="filtreNoir" @bind:event="oninput" />
                 <select size="8" @bind="noirId">
                     @foreach (var e in Filtrer(filtreNoir))
                     {
@@ -40,12 +40,12 @@ else
             </div>
 
             <div class="centre">
-                <button type="button" class="btn secondaire" title="Échanger les couleurs" @onclick="Echanger">⇄</button>
+                <button type="button" class="btn secondaire" title="@T("Échanger les couleurs")" @onclick="Echanger">⇄</button>
             </div>
 
             <div class="joueur carte">
-                <h2><span class="pierre blanche"></span> Blanc</h2>
-                <input type="search" placeholder="Filtrer…" @bind="filtreBlanc" @bind:event="oninput" />
+                <h2><span class="pierre blanche"></span> @T("Blanc")</h2>
+                <input type="search" placeholder="@T("Filtrer…")" @bind="filtreBlanc" @bind:event="oninput" />
                 <select size="8" @bind="blancId">
                     @foreach (var e in Filtrer(filtreBlanc))
                     {
@@ -60,68 +60,68 @@ else
         </div>
 
         <div class="carte">
-            <h2>Résultat</h2>
+            <h2>@T("Résultat")</h2>
             <div class="choix-resultat">
                 <label class="@(resultat == ResultatPartie.VictoireNoir ? "actif" : "")">
                     <input type="radio" name="resultat" checked="@(resultat == ResultatPartie.VictoireNoir)"
                            @onchange="() => resultat = ResultatPartie.VictoireNoir" />
-                    <span class="pierre noire"></span> Noir gagne
+                    <span class="pierre noire"></span> @T("Noir gagne")
                 </label>
                 <label class="@(resultat == ResultatPartie.VictoireBlanc ? "actif" : "")">
                     <input type="radio" name="resultat" checked="@(resultat == ResultatPartie.VictoireBlanc)"
                            @onchange="() => resultat = ResultatPartie.VictoireBlanc" />
-                    <span class="pierre blanche"></span> Blanc gagne
+                    <span class="pierre blanche"></span> @T("Blanc gagne")
                 </label>
                 <label class="@(resultat == ResultatPartie.Nulle ? "actif" : "")">
                     <input type="radio" name="resultat" checked="@(resultat == ResultatPartie.Nulle)"
                            @onchange="() => resultat = ResultatPartie.Nulle" />
-                    Partie nulle (jigo)
+                    @T("Partie nulle (jigo)")
                 </label>
             </div>
 
             <div class="grille-champs">
-                <label>Goban
+                <label>@T("Goban")
                     <select @bind="taille">
                         <option value="9">9 × 9</option>
                         <option value="13">13 × 13</option>
                         <option value="19">19 × 19</option>
                     </select>
                 </label>
-                <label>Handicap (pierres pour Noir)
+                <label>@T("Handicap (pierres pour Noir)")
                     <select @bind="handicap">
                         @for (var h = 0; h <= 9; h++)
                         {
-                            <option value="@h">@(h == 0 ? "Aucun" : h == 1 ? "1 (sans komi)" : $"{h} pierres")</option>
+                            <option value="@h">@(h == 0 ? T("Aucun") : h == 1 ? T("1 (sans komi)") : T("{0} pierres", h))</option>
                         }
                     </select>
                     @if (HandicapConseille is { } hc && hc != handicap)
                     {
-                        <small class="muted">Conseillé : @hc <button type="button" class="btn lien" @onclick="() => handicap = hc">appliquer</button></small>
+                        <small class="muted">@T("Conseillé : {0}", hc) <button type="button" class="btn lien" @onclick="() => handicap = hc">@T("appliquer")</button></small>
                     }
                 </label>
-                <label>Date
+                <label>@T("Date")
                     <input type="date" @bind="date" />
                 </label>
-                <label>Séance
+                <label>@T("Séance")
                     <select @bind="seanceId">
-                        <option value="">— Aucune —</option>
+                        <option value="">@T("— Aucune —")</option>
                         @foreach (var s in seances)
                         {
-                            <option value="@s.Id">@s.Date.ToString("dd/MM/yyyy") @s.Theme</option>
+                            <option value="@s.Id">@s.Date.ToString("d") @s.Theme</option>
                         }
                     </select>
                 </label>
             </div>
 
-            <label class="pleine">Commentaire
-                <input type="text" maxlength="1000" @bind="commentaire" placeholder="Facultatif (ex. victoire aux points, abandon…)" />
+            <label class="pleine">@T("Commentaire")
+                <input type="text" maxlength="1000" @bind="commentaire" placeholder="@T("Facultatif (ex. victoire aux points, abandon…)")" />
             </label>
         </div>
 
         @if (Apercu is { } a && Noir is { } noir && Blanc is { } blanc)
         {
             <div class="carte apercu">
-                <h2>Effet sur le classement</h2>
+                <h2>@T("Effet sur le classement")</h2>
                 <div class="apercu-ligne">
                     <span><span class="pierre noire"></span> @noir.NomComplet</span>
                     <span>@a.EloNoirAvant.ToString("0") → <strong>@a.EloNoirApres.ToString("0")</strong></span>
@@ -134,20 +134,20 @@ else
                     <Variation Valeur="a.VariationBlanc" />
                     <BadgeGrade Elo="a.EloBlancAvant" /> → <BadgeGrade Elo="a.EloBlancApres" />
                 </div>
-                <p class="muted petit">Chances de victoire estimées pour Noir : @((a.EsperanceNoir * 100).ToString("0")) %.</p>
+                <p class="muted petit">@T("Chances de victoire estimées pour Noir : {0} %.", (a.EsperanceNoir * 100).ToString("0"))</p>
             </div>
         }
 
         <div class="barre-actions">
             <button class="btn" disabled="@(!PeutValider || EnCours)" @onclick="Enregistrer">
-                @(EnCours ? "Enregistrement…" : "Enregistrer la partie")
+                @(EnCours ? T("Enregistrement…") : T("Enregistrer la partie"))
             </button>
         </div>
     </div>
 
     @if (derniereEnregistree is not null)
     {
-        <p class="muted">Dernière partie enregistrée : @derniereEnregistree</p>
+        <p class="muted">@T("Dernière partie enregistrée : {0}", derniereEnregistree)</p>
     }
 }
 
@@ -202,7 +202,7 @@ else
             : eleves.Where(e => $"{e.Prenom} {e.Nom} {e.Nom} {e.Identifiant} {e.Classe}"
                 .Contains(filtre.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    private static string Libelle(Eleve e) => $"{e.Nom} {e.Prenom} · {e.Classe} · {e.Grade}";
+    private static string Libelle(Eleve e) => $"{e.Nom} {e.Prenom} · {e.Classe} · {e.Grade.Court}";
 
     private void Echanger() => (noirId, blancId) = (blancId, noirId);
 
@@ -217,14 +217,14 @@ else
 
         var ok = await Executer(() => Atelier.EnregistrerPartieAsync(new SaisiePartie(
             n.Id, b.Id, res, taille, handicap, quand, seanceId, commentaire), Session.Email),
-            "Partie enregistrée dans la feuille, classement mis à jour.");
+            T("Partie enregistrée dans la feuille, classement mis à jour."));
         if (!ok) return;
 
-        derniereEnregistree = $"{n.NomComplet} (noir) contre {b.NomComplet} (blanc) – " + res switch
+        derniereEnregistree = T("{0} (noir) contre {1} (blanc)", n.NomComplet, b.NomComplet) + " – " + res switch
         {
-            ResultatPartie.VictoireNoir => $"victoire de {n.Prenom}",
-            ResultatPartie.VictoireBlanc => $"victoire de {b.Prenom}",
-            _ => "partie nulle",
+            ResultatPartie.VictoireNoir => T("victoire de {0}", n.Prenom),
+            ResultatPartie.VictoireBlanc => T("victoire de {0}", b.Prenom),
+            _ => T("partie nulle"),
         };
 
         // Prêt pour la partie suivante (on garde la séance, la date et le goban).

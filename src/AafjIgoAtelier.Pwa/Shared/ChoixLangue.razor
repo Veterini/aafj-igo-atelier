@@ -1,0 +1,22 @@
+@using AafjIgoAtelier.Core.Langues
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+@* Choix de la langue de l'interface. La page est rechargée pour tout réafficher (la session Google est conservée). *@
+<div class="langues @(Compact ? "compact" : "")" role="group" aria-label="Langue / 言語">
+    <button type="button" class="@(Textes.Courante == Langue.Francais ? "actif" : "")" lang="fr"
+            @onclick="() => Choisir(Langue.Francais)">@(Compact ? "FR" : "Français")</button>
+    <button type="button" class="@(Textes.Courante == Langue.Japonais ? "actif" : "")" lang="ja"
+            @onclick="() => Choisir(Langue.Japonais)">@(Compact ? "日本" : "日本語")</button>
+</div>
+
+@code {
+    [Parameter] public bool Compact { get; set; }
+
+    private async Task Choisir(Langue langue)
+    {
+        if (langue == Textes.Courante) return;
+        await JS.InvokeVoidAsync("igoGoogle.stocker", "igo.langue", langue == Langue.Japonais ? "ja" : "fr", true);
+        Nav.NavigateTo(Nav.Uri, forceLoad: true);
+    }
+}

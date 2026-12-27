@@ -1,3 +1,4 @@
+using static AafjIgoAtelier.Core.Langues.Textes;
 using AafjIgoAtelier.Core.Domain;
 using AafjIgoAtelier.Core.Rating;
 using AafjIgoAtelier.Donnees.Google;
@@ -74,9 +75,9 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
         var manque = new List<string>();
         foreach (var nom in OngletsDonnees.Append(OngletClassement))
         {
-            if (!_sheetIds.ContainsKey(nom)) { manque.Add($"onglet « {nom} »"); continue; }
+            if (!_sheetIds.ContainsKey(nom)) { manque.Add(T("onglet « {0} »", nom)); continue; }
             if (!_onglets.TryGetValue(nom, out var o)) continue;
-            manque.AddRange(EnTetes[nom].Where(c => !o.Colonnes.ContainsKey(c)).Select(c => $"colonne « {c} » ({nom})"));
+            manque.AddRange(EnTetes[nom].Where(c => !o.Colonnes.ContainsKey(c)).Select(c => T("colonne « {0} » ({1})", c, nom)));
         }
         return manque;
     }
@@ -123,13 +124,13 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
             var ident = l[ColEleves.Identifiant];
             if (!Core.Domain.Eleve.TryParseIdentifiant(ident, out var annee, out var rang) || rang >= 1000)
             {
-                avert.Add($"Eleves, ligne {l.Numero} : identifiant « {ident} » invalide (format attendu 2026-001).");
+                avert.Add(T("Eleves, ligne {0} : identifiant « {1} » invalide (format attendu 2026-001).", l.Numero, ident));
                 continue;
             }
             var id = IdEleve(annee, rang);
             if (eleves.ContainsKey(id))
             {
-                avert.Add($"Eleves, ligne {l.Numero} : identifiant {ident} en double, ligne ignorée.");
+                avert.Add(T("Eleves, ligne {0} : identifiant {1} en double, ligne ignorée.", l.Numero, ident));
                 continue;
             }
             var grade = GradeOuDefaut(l[ColEleves.Grade]);
@@ -158,7 +159,7 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
             var date = LireDate(l[ColSeances.Date]);
             if (id is null || date is null || seances.ContainsKey(id.Value))
             {
-                avert.Add($"Seances, ligne {l.Numero} : identifiant ou date manquant / en double, ligne ignorée.");
+                avert.Add(T("Seances, ligne {0} : identifiant ou date manquant / en double, ligne ignorée.", l.Numero));
                 continue;
             }
             seances[id.Value] = new Seance
@@ -176,7 +177,7 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
             var eid = IdEleve(l[ColPresences.Eleve]);
             if (sid is null || eid is null || !seances.TryGetValue(sid.Value, out var s) || !eleves.TryGetValue(eid.Value, out var e))
             {
-                avert.Add($"Presences, ligne {l.Numero} : séance ou élève inconnu, ligne ignorée.");
+                avert.Add(T("Presences, ligne {0} : séance ou élève inconnu, ligne ignorée.", l.Numero));
                 continue;
             }
             if (!vues.Add((s.Id, e.Id))) continue;
@@ -198,7 +199,7 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
             if (id is null || !idsParties.Add(id.Value) || noir is null || blanc is null || noir == blanc
                 || !eleves.ContainsKey(noir.Value) || !eleves.ContainsKey(blanc.Value) || res is null || date is null)
             {
-                avert.Add($"Parties, ligne {l.Numero} : partie incomplète ou incohérente, ignorée dans le classement.");
+                avert.Add(T("Parties, ligne {0} : partie incomplète ou incohérente, ignorée dans le classement.", l.Numero));
                 continue;
             }
             var sid = LireEntier(l[ColParties.Seance]);
@@ -327,13 +328,13 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
     private async Task<ContenuOnglet> RelireAsync(string onglet)
     {
         if (!_sheetIds.ContainsKey(onglet))
-            throw new InvalidOperationException($"L'onglet « {onglet} » n'existe pas : initialisez la feuille depuis l'administration.");
+            throw new InvalidOperationException(T("L'onglet « {0} » n'existe pas : initialisez la feuille depuis l'administration.", onglet));
         var v = await sheets.LirePlagesAsync(SpreadsheetId, [$"{onglet}!A:Z"]);
         var contenu = new ContenuOnglet(onglet, v.Count > 0 ? v[0] : []);
         var manquantes = EnTetes[onglet].Where(c => !contenu.Colonnes.ContainsKey(c)).ToList();
         if (manquantes.Count > 0)
             throw new InvalidOperationException(
-                $"Colonnes manquantes dans l'onglet « {onglet} » : {string.Join(", ", manquantes)}. Initialisez la feuille depuis l'administration.");
+                T("Colonnes manquantes dans l'onglet « {0} » : {1}. Initialisez la feuille depuis l'administration.", onglet, string.Join(", ", manquantes)));
         return contenu;
     }
 
@@ -407,7 +408,7 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
         int annee, string? notes, string? identifiantImpose = null)
     {
         if (string.IsNullOrWhiteSpace(nom) || string.IsNullOrWhiteSpace(prenom))
-            throw new InvalidOperationException("Le nom et le prénom sont obligatoires.");
+            throw new InvalidOperationException(T("Le nom et le prénom sont obligatoires."));
 
         Dictionary<string, object?> Valeurs(string identifiant) => new()
         {
@@ -427,7 +428,7 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
         {
             if (!Core.Domain.Eleve.TryParseIdentifiant(identifiantImpose, out var anneeImposee, out var rangImpose) || rangImpose >= 1000)
                 throw new InvalidOperationException(
-                    $"Identifiant « {identifiantImpose.Trim()} » invalide : format attendu {{année}}-{{rang}}, par exemple 2024-015.");
+                    T("Identifiant « {0} » invalide : format attendu année-rang, par exemple 2024-015.", identifiantImpose.Trim()));
             var identifiant = Core.Domain.Eleve.FormatIdentifiant(anneeImposee, rangImpose);
             var id = IdEleve(anneeImposee, rangImpose);
 
@@ -435,7 +436,7 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
             {
                 var c = await RelireAsync(OngletEleves);
                 if (c.Lignes.Any(l => IdEleve(l[ColEleves.Identifiant]) == id))
-                    throw new InvalidOperationException($"L'identifiant {identifiant} est déjà attribué à un autre élève.");
+                    throw new InvalidOperationException(T("L'identifiant {0} est déjà attribué à un autre élève.", identifiant));
 
                 var ligne = await sheets.AjouterLignesAsync(SpreadsheetId, OngletEleves, [c.Construire(Valeurs(identifiant))]);
 
@@ -445,7 +446,7 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
                 if (ligne > 0 && memes.Count > 1 && memes[0].Numero != ligne)
                 {
                     await sheets.SupprimerLignesAsync(SpreadsheetId, [(_sheetIds[OngletEleves], ligne)]);
-                    throw new InvalidOperationException($"L'identifiant {identifiant} vient d'être attribué par quelqu'un d'autre : choisissez-en un autre.");
+                    throw new InvalidOperationException(T("L'identifiant {0} vient d'être attribué par quelqu'un d'autre : choisissez-en un autre.", identifiant));
                 }
                 return id;
             }, classement: true);
@@ -464,7 +465,7 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
                 return IdEleve(annee, rang);
             }, classement: true);
         }
-        return TrouverEleve(idCree) ?? throw new InvalidOperationException("Élève introuvable après l'inscription.");
+        return TrouverEleve(idCree) ?? throw new InvalidOperationException(T("Élève introuvable après l'inscription."));
     }
 
     /// <summary>Ce que la suppression d'un élève emporterait avec lui (affiché avant confirmation).</summary>
@@ -484,7 +485,7 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
 
         var lignesEleve = ce.Lignes.Where(l => IdEleve(l[ColEleves.Identifiant]) == id).ToList();
         if (lignesEleve.Count == 0)
-            throw new InvalidOperationException("Élève introuvable dans la feuille (déjà supprimé ?).");
+            throw new InvalidOperationException(T("Élève introuvable dans la feuille (déjà supprimé ?)."));
         var presences = cp.Lignes.Where(l => IdEleve(l[ColPresences.Eleve]) == id).ToList();
         var parties = cj.Lignes.Where(l => IdEleve(l[ColParties.Noir]) == id || IdEleve(l[ColParties.Blanc]) == id).ToList();
 
@@ -499,7 +500,7 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
     {
         var c = await RelireAsync(OngletEleves);
         var l = c.Lignes.FirstOrDefault(x => IdEleve(x[ColEleves.Identifiant]) == id)
-                ?? throw new InvalidOperationException("Élève introuvable dans la feuille (supprimé entre-temps ?).");
+                ?? throw new InvalidOperationException(T("Élève introuvable dans la feuille (supprimé entre-temps ?)."));
         return (c, l);
     }
 
@@ -507,7 +508,7 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
         EcrireAsync(async () =>
         {
             if (string.IsNullOrWhiteSpace(nom) || string.IsNullOrWhiteSpace(prenom))
-                throw new InvalidOperationException("Le nom et le prénom sont obligatoires.");
+                throw new InvalidOperationException(T("Le nom et le prénom sont obligatoires."));
             var (c, l) = await LigneEleveAsync(id);
             await EcrireCellulesAsync(c, l.Numero, new Dictionary<string, object?>
             {
@@ -572,7 +573,7 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
     {
         var c = await RelireAsync(OngletSeances);
         var l = c.Lignes.FirstOrDefault(x => LireEntier(x[ColSeances.Id]) == id)
-                ?? throw new InvalidOperationException("Séance introuvable dans la feuille.");
+                ?? throw new InvalidOperationException(T("Séance introuvable dans la feuille."));
         await EcrireCellulesAsync(c, l.Numero, new Dictionary<string, object?>
         {
             [ColSeances.Date] = date,
@@ -602,7 +603,7 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
 
     public Task DefinirPresenceAsync(int seanceId, int eleveId, bool present) => EcrireAsync(async () =>
     {
-        var eleve = TrouverEleve(eleveId) ?? throw new InvalidOperationException("Élève inconnu.");
+        var eleve = TrouverEleve(eleveId) ?? throw new InvalidOperationException(T("Élève inconnu."));
         var c = await RelireAsync(OngletPresences);
         var lignes = c.Lignes.Where(l => LireEntier(l[ColPresences.Seance]) == seanceId && IdEleve(l[ColPresences.Eleve]) == eleveId).ToList();
         if (present && lignes.Count == 0)
@@ -623,11 +624,11 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
     {
         var idPartie = await EcrireAsync(async () =>
     {
-        if (n.NoirId == n.BlancId) throw new InvalidOperationException("Choisissez deux élèves différents.");
-        if (n.TailleGoban is not (9 or 13 or 19)) throw new InvalidOperationException("Taille de goban invalide.");
-        if (n.Handicap is < 0 or > 9) throw new InvalidOperationException("Le handicap doit être compris entre 0 et 9.");
-        var noir = TrouverEleve(n.NoirId) ?? throw new InvalidOperationException("Élève (Noir) inconnu.");
-        var blanc = TrouverEleve(n.BlancId) ?? throw new InvalidOperationException("Élève (Blanc) inconnu.");
+        if (n.NoirId == n.BlancId) throw new InvalidOperationException(T("Choisissez deux élèves différents."));
+        if (n.TailleGoban is not (9 or 13 or 19)) throw new InvalidOperationException(T("Taille de goban invalide."));
+        if (n.Handicap is < 0 or > 9) throw new InvalidOperationException(T("Le handicap doit être compris entre 0 et 9."));
+        var noir = TrouverEleve(n.NoirId) ?? throw new InvalidOperationException(T("Élève (Noir) inconnu."));
+        var blanc = TrouverEleve(n.BlancId) ?? throw new InvalidOperationException(T("Élève (Blanc) inconnu."));
 
         var (_, id) = await AjouterAvecCleUniqueAsync(OngletParties, ColParties.Id,
             c => MaxId(c, ColParties.Id) + 1,
@@ -664,7 +665,7 @@ public class ClasseurAtelier(ClientSheets sheets, string spreadsheetId, EloCalcu
         return id;
     }, classement: true);
         return Parties.FirstOrDefault(p => p.Id == idPartie)
-               ?? throw new InvalidOperationException("Partie enregistrée mais illisible dans la feuille.");
+               ?? throw new InvalidOperationException(T("Partie enregistrée mais illisible dans la feuille."));
     }
 
     /// <summary>Supprime une partie (erreur de saisie) ; les ELO sont recalculés au rechargement.</summary>

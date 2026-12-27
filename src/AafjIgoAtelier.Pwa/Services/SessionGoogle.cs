@@ -1,3 +1,4 @@
+using static AafjIgoAtelier.Core.Langues.Textes;
 using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
 using AafjIgoAtelier.Donnees.Google;
@@ -74,14 +75,19 @@ public class SessionGoogle(IJSRuntime js, ConfigAtelier config, HttpClient http)
             {
                 var r = JsonNode.Parse(retour)!;
                 if (r["erreur"]?.GetValue<string>() is { } erreur)
-                    ErreurConnexion = erreur;
+                    ErreurConnexion = erreur switch
+                    {
+                        "etat" => T("Réponse de connexion Google invalide ou expirée : réessayez."),
+                        "access_denied" => T("Connexion annulée."),
+                        _ => T("Erreur de connexion Google : {0}", erreur),
+                    };
                 else if (r["jeton"]?.GetValue<string>() is { Length: > 0 } jeton)
                 {
                     await OuvrirSessionAsync(jeton, r["expireDans"]?.GetValue<double>() ?? 3600);
                     return;
                 }
             }
-            catch (Exception) { ErreurConnexion = "Réponse de connexion Google illisible : réessayez."; }
+            catch (Exception) { ErreurConnexion = T("Réponse de connexion Google illisible : réessayez."); }
         }
 
         var brut = await js.InvokeAsync<string?>("igoGoogle.lire", CleSession, false);

@@ -1,46 +1,46 @@
 @page "/"
 @inherits PageAtelier
 
-<PageTitle>Élèves – Atelier Igo AAFJ</PageTitle>
+<PageTitle>@T("Élèves – Atelier Igo AAFJ")</PageTitle>
 
 <div class="titre-page">
     <div>
-        <h1>Les élèves de l'atelier</h1>
-        <p class="muted">Classement ELO converti en grades kyu / dan.</p>
+        <h1>@T("Les élèves de l'atelier")</h1>
+        <p class="muted">@T("Classement ELO converti en grades kyu / dan.")</p>
     </div>
     @if (Acces.PeutModifier)
     {
-        <div class="actions"><a class="btn" href="parties/nouvelle">+ Enregistrer une partie</a></div>
+        <div class="actions"><a class="btn" href="parties/nouvelle">@T("+ Enregistrer une partie")</a></div>
     }
 </div>
 
 <Alerte Message="@Message" Erreur="Erreur" OnFermer="() => Message = null" />
 
 <section class="stats">
-    <div><strong>@classement.Count</strong><span>élèves actifs</span></div>
-    <div><strong>@(classement.FirstOrDefault()?.Grade.ToString() ?? "–")</strong><span>meilleur grade</span></div>
-    <div><strong>@Atelier.Parties.Count</strong><span>parties jouées</span></div>
-    <div><strong>@Atelier.Seances.Count</strong><span>séances</span></div>
+    <div><strong>@classement.Count</strong><span>@T("élèves actifs")</span></div>
+    <div><strong>@(classement.FirstOrDefault()?.Grade.Court ?? "–")</strong><span>@T("meilleur grade")</span></div>
+    <div><strong>@Atelier.Parties.Count</strong><span>@T("parties jouées")</span></div>
+    <div><strong>@Atelier.Seances.Count</strong><span>@T("séances")</span></div>
 </section>
 
 <section class="filtres">
-    <input type="search" placeholder="Rechercher un nom ou un identifiant (2026-004)…"
+    <input type="search" placeholder="@T("Rechercher un nom ou un identifiant (2026-004)…")"
            @bind="texte" @bind:event="oninput" @bind:after="Rafraichir" />
     <select @bind="niveau" @bind:after="Rafraichir">
-        <option value="">Tous les niveaux</option>
+        <option value="">@T("Tous les niveaux")</option>
         @foreach (var n in NiveauExtensions.Tous) { <option value="@n">@n.Libelle()</option> }
     </select>
     <div class="bascule">
-        <button class="@(triClassement ? "actif" : "")" @onclick="() => Trier(true)">Classement</button>
-        <button class="@(!triClassement ? "actif" : "")" @onclick="() => Trier(false)">A → Z</button>
+        <button class="@(triClassement ? "actif" : "")" @onclick="() => Trier(true)">@T("Classement")</button>
+        <button class="@(!triClassement ? "actif" : "")" @onclick="() => Trier(false)">@T("A → Z")</button>
     </div>
 </section>
 
 @if (affiches.Count == 0)
 {
     <div class="vide">
-        @(Atelier.Eleves.Count == 0 ? "Aucun élève inscrit pour l'instant." : "Aucun élève ne correspond à la recherche.")
-        <a href="admin">Inscrire un élève</a>
+        @(Atelier.Eleves.Count == 0 ? T("Aucun élève inscrit pour l'instant.") : T("Aucun élève ne correspond à la recherche."))
+        <a href="admin">@T("Inscrire un élève")</a>
     </div>
 }
 else
@@ -50,13 +50,13 @@ else
             <thead>
                 <tr>
                     @if (triClassement) { <th class="num">#</th> }
-                    <th>Élève</th>
-                    <th>Identifiant</th>
-                    <th>Classe</th>
-                    <th>Grade</th>
+                    <th>@T("Élève")</th>
+                    <th>@T("Identifiant")</th>
+                    <th>@T("Classe")</th>
+                    <th>@T("Grade")</th>
                     <th class="num">ELO</th>
-                    <th class="masque-mobile">Progression</th>
-                    <th class="num masque-mobile">Parties</th>
+                    <th class="masque-mobile">@T("Progression")</th>
+                    <th class="num masque-mobile">@T("Parties")</th>
                 </tr>
             </thead>
             <tbody>

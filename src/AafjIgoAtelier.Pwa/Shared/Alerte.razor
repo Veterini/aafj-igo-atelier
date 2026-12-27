@@ -2,7 +2,7 @@
 {
     <div class="alerte @(Erreur ? "erreur" : "succes")" role="status">
         <span>@Message</span>
-        <button type="button" class="fermer" @onclick="Fermer" aria-label="Fermer">×</button>
+        <button type="button" class="fermer" @onclick="Fermer" aria-label="@T("Fermer")">×</button>
     </div>
 }
 

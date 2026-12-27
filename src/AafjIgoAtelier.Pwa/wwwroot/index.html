@@ -28,10 +28,11 @@
                 sessionStorage.removeItem('igo.oauth.retour');
             } catch (e) { }
             var resultat;
+            // Les messages sont traduits par l'application : on ne transmet qu'un code.
             if (!attendu || p.get('state') !== attendu)
-                resultat = { erreur: 'Réponse de connexion Google invalide ou expirée : réessayez.' };
+                resultat = { erreur: 'etat' };
             else if (p.get('error'))
-                resultat = { erreur: p.get('error') === 'access_denied' ? 'Connexion annulée.' : 'Erreur de connexion Google : ' + p.get('error') };
+                resultat = { erreur: p.get('error') };
             else
                 resultat = { jeton: p.get('access_token'), expireDans: Number(p.get('expires_in') || 3600), portees: p.get('scope') || '' };
             try { sessionStorage.setItem('igo.oauth.resultat', JSON.stringify(resultat)); } catch (e) { }

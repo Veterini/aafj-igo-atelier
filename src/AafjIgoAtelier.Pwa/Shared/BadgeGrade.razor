@@ -1,5 +1,5 @@
 @* Pastille de grade : noire pour les dan, dégradé du clair au foncé pour les kyu. *@
-<span class="grade @Classe" title="@($"{Grade.Libelle} – ELO {Elo:0}")">@Grade</span>
+<span class="grade @Classe" title="@($"{Grade.Libelle} – ELO {Elo:0}")">@Grade.Court</span>
 
 @code {
     [Parameter, EditorRequired] public double Elo { get; set; }

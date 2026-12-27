@@ -1,3 +1,5 @@
+using static AafjIgoAtelier.Core.Langues.Textes;
+
 namespace AafjIgoAtelier.Core.Domain;
 
 /// <summary>Niveau scolaire de l'élève (collège et lycée).</summary>
@@ -33,15 +35,16 @@ public static class NiveauExtensions
         _ => niveau.ToString(),
     };
 
+    /// <summary>Libellé du niveau dans la langue de l'interface.</summary>
     public static string Libelle(this Niveau niveau) => niveau switch
     {
-        Niveau.Sixieme => "Sixième",
-        Niveau.Cinquieme => "Cinquième",
-        Niveau.Quatrieme => "Quatrième",
-        Niveau.Troisieme => "Troisième",
-        Niveau.Seconde => "Seconde",
-        Niveau.Premiere => "Première",
-        Niveau.Terminale => "Terminale",
+        Niveau.Sixieme => T("Sixième"),
+        Niveau.Cinquieme => T("Cinquième"),
+        Niveau.Quatrieme => T("Quatrième"),
+        Niveau.Troisieme => T("Troisième"),
+        Niveau.Seconde => T("Seconde"),
+        Niveau.Premiere => T("Première"),
+        Niveau.Terminale => T("Terminale"),
         _ => niveau.ToString(),
     };
 

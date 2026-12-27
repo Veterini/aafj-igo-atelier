@@ -1,4 +1,6 @@
 using System.Globalization;
+using AafjIgoAtelier.Core.Langues;
+using Microsoft.JSInterop;
 using AafjIgoAtelier.Core.Rating;
 using AafjIgoAtelier.Donnees;
 using AafjIgoAtelier.Donnees.Google;
@@ -6,11 +8,6 @@ using AafjIgoAtelier.Pwa;
 using AafjIgoAtelier.Pwa.Services;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
-
-// Application francophone : dates et nombres au format français.
-var fr = new CultureInfo("fr-FR");
-CultureInfo.DefaultThreadCurrentCulture = fr;
-CultureInfo.DefaultThreadCurrentUICulture = fr;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
@@ -53,4 +50,12 @@ builder.Services.AddSingleton(sp => new ClasseurAtelier(
     sp.GetRequiredService<ClientSheets>(), config.SpreadsheetId, sp.GetRequiredService<EloCalculateur>()));
 builder.Services.AddSingleton<AccesAtelier>();
 
-await builder.Build().RunAsync();
+var hote = builder.Build();
+
+// Langue de l'interface (français ou japonais) : choix enregistré, sinon langue du navigateur.
+// Elle fixe aussi le format des dates et des nombres.
+var js = hote.Services.GetRequiredService<IJSRuntime>();
+Textes.Definir(Textes.Depuis(await js.InvokeAsync<string?>("igoGoogle.langue")));
+await js.InvokeVoidAsync("igoGoogle.definirLangueDocument", Textes.Code);
+
+await hote.RunAsync();

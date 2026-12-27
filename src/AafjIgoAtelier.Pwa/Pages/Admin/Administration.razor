@@ -3,20 +3,20 @@
 @inject ClientDrive Drive
 @inject ConfigAtelier Config
 
-<PageTitle>Administration – Atelier Igo AAFJ</PageTitle>
+<PageTitle>@T("Administration – Atelier Igo AAFJ")</PageTitle>
 
 <div class="titre-page">
     <div>
-        <h1>Administration</h1>
-        <p class="muted">Connecté : @Session.Email (@Acces.Role) · <a href="@Config.LienFeuille" target="_blank" rel="noopener">ouvrir la feuille Google</a></p>
+        <h1>@T("Administration")</h1>
+        <p class="muted">@T("Connecté : {0} ({1})", Session.Email, Acces.Role) · <a href="@Config.LienFeuille" target="_blank" rel="noopener">@T("ouvrir la feuille Google")</a></p>
     </div>
     <div class="bascule">
-        <button class="@(onglet == Onglet.Eleves ? "actif" : "")" @onclick="() => onglet = Onglet.Eleves">Élèves</button>
+        <button class="@(onglet == Onglet.Eleves ? "actif" : "")" @onclick="() => onglet = Onglet.Eleves">@T("Élèves")</button>
         @if (Acces.EstAdministrateur || Acces.PeutPartager)
         {
-            <button class="@(onglet == Onglet.Acces ? "actif" : "")" @onclick="AfficherAcces">Droits d'accès</button>
+            <button class="@(onglet == Onglet.Acces ? "actif" : "")" @onclick="AfficherAcces">@T("Droits d'accès")</button>
         }
-        <button class="@(onglet == Onglet.Maintenance ? "actif" : "")" @onclick="() => onglet = Onglet.Maintenance">Maintenance</button>
+        <button class="@(onglet == Onglet.Maintenance ? "actif" : "")" @onclick="() => onglet = Onglet.Maintenance">@T("Maintenance")</button>
     </div>
 </div>
 
@@ -29,94 +29,91 @@
         @if (Acces.PeutModifier)
         {
         <details class="carte" open="@(Atelier.Eleves.Count == 0)">
-            <summary><h2>Inscrire un élève</h2></summary>
+            <summary><h2>@T("Inscrire un élève")</h2></summary>
             <div class="grille-champs">
-                <label>Prénom * <input type="text" maxlength="100" @bind="ins.Prenom" /></label>
-                <label>Nom * <input type="text" maxlength="100" @bind="ins.Nom" /></label>
-                <label>Niveau
+                <label>@T("Prénom *") <input type="text" maxlength="100" @bind="ins.Prenom" /></label>
+                <label>@T("Nom *") <input type="text" maxlength="100" @bind="ins.Nom" /></label>
+                <label>@T("Niveau")
                     <select @bind="ins.Niveau">
                         @foreach (var n in NiveauExtensions.Tous) { <option value="@n">@n.Libelle()</option> }
                     </select>
                 </label>
-                <label>N° de classe <input type="number" min="1" max="20" @bind="ins.NumeroClasse" /></label>
-                <label>Grade de départ
+                <label>@T("N° de classe") <input type="number" min="1" max="20" @bind="ins.NumeroClasse" /></label>
+                <label>@T("Grade de départ")
                     <select @bind="ins.Grade">
                         @foreach (var g in Grade.Tous()) { <option value="@g.ToString()">@g.Libelle</option> }
                     </select>
                 </label>
-                <label>Année d'inscription <input type="number" min="2000" max="2100" @bind="ins.Annee" disabled="@IdentifiantSaisi" /></label>
-                <label>Identifiant (facultatif)
-                    <input type="text" maxlength="12" placeholder="@($"auto : {Eleve.FormatIdentifiant(ins.Annee, Atelier.ProchainRang(ins.Annee))}")"
+                <label>@T("Année d'inscription") <input type="number" min="2000" max="2100" @bind="ins.Annee" disabled="@IdentifiantSaisi" /></label>
+                <label>@T("Identifiant (facultatif)")
+                    <input type="text" maxlength="12" placeholder="@T("auto : {0}", Eleve.FormatIdentifiant(ins.Annee, Atelier.ProchainRang(ins.Annee)))"
                            @bind="ins.Identifiant" @bind:event="oninput" />
                 </label>
             </div>
-            <label class="pleine">Notes <input type="text" maxlength="2000" @bind="ins.Notes" /></label>
+            <label class="pleine">@T("Notes") <input type="text" maxlength="2000" @bind="ins.Notes" /></label>
             <div class="barre-actions">
                 <span class="muted petit">@AideIdentifiant()</span>
-                <button class="btn" disabled="@EnCours" @onclick="Inscrire">Inscrire</button>
+                <button class="btn" disabled="@EnCours" @onclick="Inscrire">@T("Inscrire")</button>
             </div>
         </details>
         }
 
         @* ---------- Recherche ---------- *@
         <section class="filtres">
-            <input type="search" placeholder="Nom, prénom ou identifiant…" @bind="recherche" @bind:event="oninput" @bind:after="Rechercher" />
+            <input type="search" placeholder="@T("Nom, prénom ou identifiant…")" @bind="recherche" @bind:event="oninput" @bind:after="Rechercher" />
             <select @bind="filtreNiveau" @bind:after="Rechercher">
-                <option value="">Tous les niveaux</option>
+                <option value="">@T("Tous les niveaux")</option>
                 @foreach (var n in NiveauExtensions.Tous) { <option value="@n">@n.Libelle()</option> }
             </select>
-            <input type="number" min="1" max="20" placeholder="N° classe" class="etroit" @bind="filtreClasse" @bind:after="Rechercher" />
-            <label class="case"><input type="checkbox" @bind="inactifs" @bind:after="Rechercher" /> Inclure les inactifs</label>
+            <input type="number" min="1" max="20" placeholder="@T("N° classe")" class="etroit" @bind="filtreClasse" @bind:after="Rechercher" />
+            <label class="case"><input type="checkbox" @bind="inactifs" @bind:after="Rechercher" /> @T("Inclure les inactifs")</label>
         </section>
 
         @if (edite is not null)
         {
             <div class="carte edition">
-                <h2>Modifier <code>@edite.Identifiant</code></h2>
+                <h2>@T("Modifier") <code>@edite.Identifiant</code></h2>
                 <div class="grille-champs">
-                    <label>Prénom <input type="text" maxlength="100" @bind="edite.Prenom" /></label>
-                    <label>Nom <input type="text" maxlength="100" @bind="edite.Nom" /></label>
-                    <label>Niveau
+                    <label>@T("Prénom") <input type="text" maxlength="100" @bind="edite.Prenom" /></label>
+                    <label>@T("Nom") <input type="text" maxlength="100" @bind="edite.Nom" /></label>
+                    <label>@T("Niveau")
                         <select @bind="edite.Niveau">
                             @foreach (var n in NiveauExtensions.Tous) { <option value="@n">@n.Libelle()</option> }
                         </select>
                     </label>
-                    <label>N° de classe <input type="number" min="1" max="20" @bind="edite.NumeroClasse" /></label>
-                    <label class="case"><input type="checkbox" @bind="edite.Actif" /> Élève actif</label>
+                    <label>@T("N° de classe") <input type="number" min="1" max="20" @bind="edite.NumeroClasse" /></label>
+                    <label class="case"><input type="checkbox" @bind="edite.Actif" /> @T("Élève actif")</label>
                 </div>
-                <label class="pleine">Notes <textarea rows="2" maxlength="2000" @bind="edite.Notes"></textarea></label>
+                <label class="pleine">@T("Notes") <textarea rows="2" maxlength="2000" @bind="edite.Notes"></textarea></label>
                 <div class="barre-actions">
-                    <button class="btn" disabled="@EnCours" @onclick="EnregistrerEleve">Enregistrer</button>
-                    <button class="btn lien" @onclick="() => edite = null">Annuler</button>
+                    <button class="btn" disabled="@EnCours" @onclick="EnregistrerEleve">@T("Enregistrer")</button>
+                    <button class="btn lien" @onclick="() => edite = null">@T("Annuler")</button>
                 </div>
 
-                <h3>Corriger le grade de départ</h3>
-                <p class="muted petit">Grade de départ actuel : @Grade.DepuisElo(edite.EloInitial).Libelle (ELO @edite.EloInitial.ToString("0")).
-                    Les classements sont recalculés à partir de toutes les parties.</p>
+                <h3>@T("Corriger le grade de départ")</h3>
+                <p class="muted petit">@T("Grade de départ actuel : {0} (ELO {1}). Les classements sont recalculés à partir de toutes les parties.", Grade.DepuisElo(edite.EloInitial).Libelle, edite.EloInitial.ToString("0"))</p>
                 <div class="ligne">
                     <select @bind="gradeCorrige">
                         @foreach (var g in Grade.Tous()) { <option value="@g.ToString()">@g.Libelle</option> }
                     </select>
-                    <button class="btn secondaire" disabled="@EnCours" @onclick="CorrigerGrade">Appliquer</button>
+                    <button class="btn secondaire" disabled="@EnCours" @onclick="CorrigerGrade">@T("Appliquer")</button>
                 </div>
 
                 @if (Acces.EstAdministrateur)
                 {
                     var (nbParties, nbPresences) = Atelier.ImpactSuppression(edite.Id);
-                    <h3 class="danger-texte">Supprimer l'élève</h3>
-                    <p class="muted petit">Suppression définitive de la feuille, avec ses @nbPresences présence(s) et ses @nbParties partie(s) ;
-                        l'ELO de ses anciens adversaires est recalculé sans ces parties.
-                        Pour un élève qui quitte l'atelier, préférez décocher « Élève actif » : son historique est conservé.</p>
+                    <h3 class="danger-texte">@T("Supprimer l'élève")</h3>
+                    <p class="muted petit">@T("Suppression définitive de la feuille, avec ses {0} présence(s) et ses {1} partie(s) ; l'ELO de ses anciens adversaires est recalculé sans ces parties. Pour un élève qui quitte l'atelier, préférez décocher « Élève actif » : son historique est conservé.", nbPresences, nbParties)</p>
                     @if (confirmerSuppression)
                     {
                         <div class="ligne">
-                            <button class="btn danger" disabled="@EnCours" @onclick="SupprimerEleve">Supprimer définitivement @edite.Prenom @edite.Nom</button>
-                            <button class="btn lien" @onclick="() => confirmerSuppression = false">Annuler</button>
+                            <button class="btn danger" disabled="@EnCours" @onclick="SupprimerEleve">@T("Supprimer définitivement {0} {1}", edite.Prenom, edite.Nom)</button>
+                            <button class="btn lien" @onclick="() => confirmerSuppression = false">@T("Annuler")</button>
                         </div>
                     }
                     else
                     {
-                        <button class="btn lien danger-texte" @onclick="() => confirmerSuppression = true">Supprimer cet élève…</button>
+                        <button class="btn lien danger-texte" @onclick="() => confirmerSuppression = true">@T("Supprimer cet élève…")</button>
                     }
                 }
             </div>
@@ -124,15 +121,15 @@
 
         @if (liste.Count == 0)
         {
-            <div class="vide">Aucun élève ne correspond.</div>
+            <div class="vide">@T("Aucun élève ne correspond.")</div>
         }
         else
         {
-            <p class="muted petit">@liste.Count élève(s)</p>
+            <p class="muted petit">@T("{0} élève(s)", liste.Count)</p>
             <div class="table-scroll">
                 <table class="table">
                     <thead>
-                        <tr><th>Identifiant</th><th>Nom</th><th>Prénom</th><th>Classe</th><th>Grade</th><th class="num">ELO</th><th class="num masque-mobile">Parties</th><th></th></tr>
+                        <tr><th>@T("Identifiant")</th><th>@T("Nom")</th><th>@T("Prénom")</th><th>@T("Classe")</th><th>@T("Grade")</th><th class="num">@T("ELO")</th><th class="num masque-mobile">@T("Parties")</th><th></th></tr>
                     </thead>
                     <tbody>
                         @foreach (var e in liste)
@@ -145,7 +142,7 @@
                                 <td><BadgeGrade Elo="e.Elo" /></td>
                                 <td class="num">@e.Elo.ToString("0")</td>
                                 <td class="num masque-mobile">@e.NombreParties</td>
-                                <td class="num">@if (Acces.PeutModifier) { <button class="btn lien" @onclick="() => Editer(e)">Modifier</button> }</td>
+                                <td class="num">@if (Acces.PeutModifier) { <button class="btn lien" @onclick="() => Editer(e)">@T("Modifier")</button> }</td>
                             </tr>
                         }
                     </tbody>
@@ -156,31 +153,29 @@
 
     case Onglet.Acces:
         <div class="carte">
-            <h2>Qui peut utiliser l'application ?</h2>
-            <p class="muted petit">L'accès est celui de la feuille Google : chaque personne avec qui la feuille est partagée peut se connecter.
-                <strong>Éditeur</strong> = responsable (peut tout saisir) · <strong>Lecteur</strong> = consultation seule.
-                Le propriétaire de la feuille (@string.Join(", ", Acces.Fichier?.Proprietaires ?? [])) est administrateur.</p>
+            <h2>@T("Qui peut utiliser l'application ?")</h2>
+            <p class="muted petit">@T("L'accès est celui de la feuille Google : chaque personne avec qui la feuille est partagée peut se connecter. Éditeur = responsable (peut tout saisir) · Lecteur = consultation seule. Le propriétaire de la feuille ({0}) est administrateur.", string.Join(", ", Acces.Fichier?.Proprietaires ?? []))</p>
             @if (Acces.PeutPartager)
             {
                 <div class="grille-champs">
-                    <label>E-mail Google * <input type="email" maxlength="256" @bind="nouvelAcces.Email" placeholder="prenom.nom@gmail.com" /></label>
-                    <label>Rôle
+                    <label>@T("E-mail Google *") <input type="email" maxlength="256" @bind="nouvelAcces.Email" placeholder="prenom.nom@gmail.com" /></label>
+                    <label>@T("Rôle")
                         <select @bind="nouvelAcces.Role">
-                            <option value="writer">Responsable (éditeur)</option>
-                            <option value="reader">Consultation (lecteur)</option>
+                            <option value="writer">@T("Responsable (éditeur)")</option>
+                            <option value="reader">@T("Consultation (lecteur)")</option>
                         </select>
                     </label>
                 </div>
-                <label class="pleine">Message envoyé avec l'invitation
+                <label class="pleine">@T("Message envoyé avec l'invitation")
                     <input type="text" maxlength="500" @bind="nouvelAcces.Message" />
                 </label>
                 <div class="barre-actions">
-                    <button class="btn" disabled="@EnCours" @onclick="AjouterAcces">Partager la feuille</button>
+                    <button class="btn" disabled="@EnCours" @onclick="AjouterAcces">@T("Partager la feuille")</button>
                 </div>
             }
             else
             {
-                <p class="alerte erreur">Votre compte ne peut pas modifier le partage de la feuille.</p>
+                <p class="alerte erreur">@T("Votre compte ne peut pas modifier le partage de la feuille.")</p>
             }
         </div>
 
@@ -189,26 +184,26 @@
             <div class="table-scroll">
                 <table class="table">
                     <thead>
-                        <tr><th>Compte</th><th>Nom</th><th>Rôle</th><th></th></tr>
+                        <tr><th>@T("Compte")</th><th>@T("Nom")</th><th>@T("Rôle")</th><th></th></tr>
                     </thead>
                     <tbody>
                         @foreach (var p in autorisations.OrderBy(p => OrdreRole(p.Role)).ThenBy(p => p.Email))
                         {
                             <tr @key="(p.Id, version)">
                                 <td>@LibelleCompte(p)
-                                    @if (string.Equals(p.Email, Session.Email, StringComparison.OrdinalIgnoreCase)) { <span class="etiquette">vous</span> }</td>
+                                    @if (string.Equals(p.Email, Session.Email, StringComparison.OrdinalIgnoreCase)) { <span class="etiquette">@T("vous")</span> }</td>
                                 <td>@p.Nom</td>
                                 <td>
                                     @if (p.Role == "owner")
                                     {
-                                        <span class="etiquette">Propriétaire · administrateur</span>
+                                        <span class="etiquette">@T("Propriétaire · administrateur")</span>
                                     }
                                     else if (Acces.PeutPartager)
                                     {
                                         <select value="@p.Role" @onchange="(ChangeEventArgs a) => ChangerRole(p, a)">
-                                            <option value="writer">Responsable (éditeur)</option>
-                                            <option value="commenter">Commentateur (consultation)</option>
-                                            <option value="reader">Consultation (lecteur)</option>
+                                            <option value="writer">@T("Responsable (éditeur)")</option>
+                                            <option value="commenter">@T("Commentateur (consultation)")</option>
+                                            <option value="reader">@T("Consultation (lecteur)")</option>
                                         </select>
                                     }
                                     else
@@ -221,12 +216,12 @@
                                     {
                                         if (aRetirer == p.Id)
                                         {
-                                            <button class="btn danger petit" @onclick="() => Retirer(p)">Confirmer</button>
-                                            <button class="btn lien" @onclick="() => aRetirer = null">Annuler</button>
+                                            <button class="btn danger petit" @onclick="() => Retirer(p)">@T("Confirmer")</button>
+                                            <button class="btn lien" @onclick="() => aRetirer = null">@T("Annuler")</button>
                                         }
                                         else
                                         {
-                                            <button class="btn lien danger-texte" @onclick="() => aRetirer = p.Id">Retirer</button>
+                                            <button class="btn lien danger-texte" @onclick="() => aRetirer = p.Id">@T("Retirer")</button>
                                         }
                                     }
                                 </td>
@@ -237,11 +232,9 @@
             </div>
             @if (autorisations.Any(p => p.Type == "anyone"))
             {
-                <p class="alerte erreur">Attention : la feuille est partagée avec « toute personne disposant du lien ».
-                    Elle contient des données personnelles d'élèves mineurs : restreignez ce partage dans Google Drive.</p>
+                <p class="alerte erreur">@T("Attention : la feuille est partagée avec « toute personne disposant du lien ». Elle contient des données personnelles d'élèves mineurs : restreignez ce partage dans Google Drive.")</p>
             }
-            <p class="muted petit">Conseil : dans Google Drive (Partager → ⚙), décochez « Les éditeurs peuvent modifier les autorisations et partager »
-                pour que seul l'administrateur gère les accès.</p>
+            <p class="muted petit">@T("Conseil : dans Google Drive (Partager → ⚙), décochez « Les éditeurs peuvent modifier les autorisations et partager » pour que seul l'administrateur gère les accès.")</p>
         }
         break;
 
@@ -249,48 +242,45 @@
         @if (Acces.PeutModifier)
         {
             <div class="carte">
-                <h2>Passage à l'année scolaire suivante</h2>
-                <p>Chaque élève actif monte d'un niveau (6e → 5e, …, 1re → Tle). Les élèves de Terminale sont marqués inactifs ;
-                    leur historique est conservé. Pensez ensuite à mettre à jour les numéros de classe.</p>
+                <h2>@T("Passage à l'année scolaire suivante")</h2>
+                <p>@T("Chaque élève actif monte d'un niveau (6e → 5e, …, 1re → Tle). Les élèves de Terminale sont marqués inactifs ; leur historique est conservé. Pensez ensuite à mettre à jour les numéros de classe.")</p>
                 @if (confirmerPassage)
                 {
-                    <button class="btn danger" disabled="@EnCours" @onclick="PasserAnnee">Confirmer le passage</button>
-                    <button class="btn lien" @onclick="() => confirmerPassage = false">Annuler</button>
+                    <button class="btn danger" disabled="@EnCours" @onclick="PasserAnnee">@T("Confirmer le passage")</button>
+                    <button class="btn lien" @onclick="() => confirmerPassage = false">@T("Annuler")</button>
                 }
                 else
                 {
-                    <button class="btn secondaire" @onclick="() => confirmerPassage = true">Passer à l'année suivante…</button>
+                    <button class="btn secondaire" @onclick="() => confirmerPassage = true">@T("Passer à l'année suivante…")</button>
                 }
             </div>
             <div class="carte">
-                <h2>Structure de la feuille</h2>
-                <p>Onglets utilisés : <code>Eleves</code>, <code>Seances</code>, <code>Presences</code>, <code>Parties</code> et <code>Classement</code>
-                    (recalculé par l'application). Les lignes peuvent être corrigées directement dans la feuille ; ne renommez pas les en-têtes.</p>
+                <h2>@T("Structure de la feuille")</h2>
+                <p>@T("Onglets utilisés :") <code>Eleves</code>, <code>Seances</code>, <code>Presences</code>, <code>Parties</code>, <code>Classement</code>.
+                    @T("L'onglet Classement est recalculé par l'application. Les lignes peuvent être corrigées directement dans la feuille ; ne renommez pas les onglets ni les en-têtes (ils restent en français).")</p>
                 <div class="actions">
-                    <button class="btn secondaire" disabled="@EnCours" @onclick="PreparerFeuille">Vérifier / compléter la structure</button>
-                    <button class="btn secondaire" disabled="@EnCours" @onclick="EcrireClassement">Mettre à jour l'onglet Classement</button>
+                    <button class="btn secondaire" disabled="@EnCours" @onclick="PreparerFeuille">@T("Vérifier / compléter la structure")</button>
+                    <button class="btn secondaire" disabled="@EnCours" @onclick="EcrireClassement">@T("Mettre à jour l'onglet Classement")</button>
                 </div>
             </div>
         }
         @if (Atelier.Avertissements.Count > 0)
         {
             <div class="carte">
-                <h2>Lignes ignorées (@Atelier.Avertissements.Count)</h2>
-                <p class="muted petit">Ces lignes de la feuille n'ont pas pu être lues ; corrigez-les dans Google Sheets.</p>
+                <h2>@T("Lignes ignorées ({0})", Atelier.Avertissements.Count)</h2>
+                <p class="muted petit">@T("Ces lignes de la feuille n'ont pas pu être lues ; corrigez-les dans Google Sheets.")</p>
                 <ul class="liste-simple">
                     @foreach (var a in Atelier.Avertissements.Take(50)) { <li>@a</li> }
                 </ul>
             </div>
         }
         <div class="carte">
-            <h2>Calcul de l'ELO</h2>
-            <p>L'ELO n'est pas stocké : il est recalculé à chaque chargement en rejouant toutes les parties
-                (K = @Atelier.Calculateur.Options.KDebutant puis @Atelier.Calculateur.Options.KConfirme après @Atelier.Calculateur.Options.SeuilParties parties,
-                @Atelier.Calculateur.Options.PointsParPierre points par pierre de handicap).</p>
+            <h2>@T("Calcul de l'ELO")</h2>
+            <p>@T("L'ELO n'est pas stocké : il est recalculé à chaque chargement en rejouant toutes les parties (K = {0} puis {1} après {2} parties, {3} points par pierre de handicap).", Atelier.Calculateur.Options.KDebutant, Atelier.Calculateur.Options.KConfirme, Atelier.Calculateur.Options.SeuilParties, Atelier.Calculateur.Options.PointsParPierre)</p>
         </div>
         <div class="carte">
-            <h2>Correspondance ELO → grade</h2>
-            <p class="muted petit">100 points par grade, échelle inspirée de la base européenne (EGD) : 2000 = 1 kyu, 2100 = 1 dan.</p>
+            <h2>@T("Correspondance ELO → grade")</h2>
+            <p class="muted petit">@T("100 points par grade, échelle inspirée de la base européenne (EGD) : 2000 = 1 kyu, 2100 = 1 dan.")</p>
             <div class="echelle">
                 @foreach (var g in Grade.Tous().Reverse())
                 {
@@ -320,7 +310,7 @@
     {
         public string Email { get; set; } = "";
         public string Role { get; set; } = "writer";
-        public string? Message { get; set; } = "Accès à l'application de suivi de l'atelier Igo de l'AAFJ.";
+        public string? Message { get; set; } = T("Accès à l'application de suivi de l'atelier Igo de l'AAFJ.");
     }
 
     [SupplyParameterFromQuery(Name = "eleve")] public int? EleveParam { get; set; }
@@ -357,14 +347,14 @@
 
     private async Task Inscrire()
     {
-        if (string.IsNullOrWhiteSpace(ins.Prenom) || string.IsNullOrWhiteSpace(ins.Nom)) { Echec("Le nom et le prénom sont obligatoires."); return; }
-        if (!Grade.TryParse(ins.Grade, out var g)) { Echec("Grade invalide."); return; }
-        if (ins.NumeroClasse < 1) { Echec("Numéro de classe invalide."); return; }
+        if (string.IsNullOrWhiteSpace(ins.Prenom) || string.IsNullOrWhiteSpace(ins.Nom)) { Echec(T("Le nom et le prénom sont obligatoires.")); return; }
+        if (!Grade.TryParse(ins.Grade, out var g)) { Echec(T("Grade invalide.")); return; }
+        if (ins.NumeroClasse < 1) { Echec(T("Numéro de classe invalide.")); return; }
         Eleve? cree = null;
         if (await Executer(async () => cree = await Atelier.CreerEleveAsync(ins.Nom, ins.Prenom, ins.Niveau, ins.NumeroClasse, g, ins.Annee, ins.Notes,
                 IdentifiantSaisi ? ins.Identifiant : null)))
         {
-            Succes($"{cree!.NomComplet} est inscrit(e) avec l'identifiant {cree.Identifiant}.");
+            Succes(T("{0} est inscrit(e) avec l'identifiant {1}.", cree!.NomComplet, cree.Identifiant));
             // On garde niveau, classe et année : pratique pour inscrire une classe entière.
             ins.Prenom = ins.Nom = "";
             ins.Notes = null;
@@ -378,14 +368,14 @@
     private string AideIdentifiant()
     {
         if (!IdentifiantSaisi)
-            return $"Identifiant attribué automatiquement : {Eleve.FormatIdentifiant(ins.Annee, Atelier.ProchainRang(ins.Annee))}.";
+            return T("Identifiant attribué automatiquement : {0}.", Eleve.FormatIdentifiant(ins.Annee, Atelier.ProchainRang(ins.Annee)));
         if (!Eleve.TryParseIdentifiant(ins.Identifiant, out var a, out var r) || r >= 1000)
-            return "Format attendu : {année}-{rang}, par exemple 2024-015.";
+            return T("Format attendu : année-rang, par exemple 2024-015.");
         var id = Eleve.FormatIdentifiant(a, r);
         var titulaire = Atelier.Eleves.FirstOrDefault(e => e.Identifiant == id);
         return titulaire is not null
-            ? $"{id} est déjà attribué à {titulaire.NomComplet}."
-            : $"Identifiant imposé : {id}.";
+            ? T("{0} est déjà attribué à {1}.", id, titulaire.NomComplet)
+            : T("Identifiant imposé : {0}.", id);
     }
 
     private void Editer(Eleve e)
@@ -405,7 +395,7 @@
         if (edite is null) return;
         var e = edite;
         if (await Executer(() => Atelier.ModifierEleveAsync(e.Id, e.Nom, e.Prenom, e.Niveau, e.NumeroClasse, e.Actif, e.Notes),
-                $"Fiche de {e.Prenom} {e.Nom} enregistrée."))
+                T("Fiche de {0} {1} enregistrée.", e.Prenom, e.Nom)))
             edite = null;
     }
 
@@ -416,7 +406,7 @@
         var r = (Parties: 0, Presences: 0);
         if (await Executer(async () => r = await Atelier.SupprimerEleveAsync(e.Id)))
         {
-            Succes($"{e.Prenom} {e.Nom} ({e.Identifiant}) a été supprimé(e), ainsi que {r.Presences} présence(s) et {r.Parties} partie(s).");
+            Succes(T("{0} {1} ({2}) a été supprimé(e), ainsi que {3} présence(s) et {4} partie(s).", e.Prenom, e.Nom, e.Identifiant, r.Presences, r.Parties));
             edite = null;
         }
         confirmerSuppression = false;
@@ -426,7 +416,7 @@
     {
         if (edite is null || !Grade.TryParse(gradeCorrige, out var g)) return;
         var id = edite.Id;
-        if (await Executer(() => Atelier.CorrigerGradeInitialAsync(id, g), $"Grade de départ corrigé ({g.Libelle}) et classements recalculés.")
+        if (await Executer(() => Atelier.CorrigerGradeInitialAsync(id, g), T("Grade de départ corrigé ({0}) et classements recalculés.", g.Libelle))
             && Atelier.TrouverEleve(id) is { } e)
             Editer(e);
     }
@@ -437,17 +427,17 @@
 
     private static string LibelleRole(string r) => r switch
     {
-        "owner" => "Propriétaire",
-        "writer" => "Responsable (éditeur)",
-        "commenter" => "Commentateur",
-        "reader" => "Consultation (lecteur)",
+        "owner" => T("Propriétaire"),
+        "writer" => T("Responsable (éditeur)"),
+        "commenter" => T("Commentateur"),
+        "reader" => T("Consultation (lecteur)"),
         _ => r,
     };
 
     private static string LibelleCompte(ClientDrive.Autorisation p) => p.Email ?? p.Type switch
     {
-        "anyone" => "Toute personne disposant du lien",
-        "domain" => "Tout un domaine",
+        "anyone" => T("Toute personne disposant du lien"),
+        "domain" => T("Tout un domaine"),
         _ => p.Type,
     };
 
@@ -466,11 +456,11 @@
     private async Task AjouterAcces()
     {
         var email = nouvelAcces.Email.Trim();
-        if (!System.Net.Mail.MailAddress.TryCreate(email, out _)) { Echec("Adresse e-mail invalide."); return; }
+        if (!System.Net.Mail.MailAddress.TryCreate(email, out _)) { Echec(T("Adresse e-mail invalide.")); return; }
         var ok = await Executer(() => Drive.PartagerAsync(Config.SpreadsheetId, email, nouvelAcces.Role, nouvelAcces.Message));
         if (ok) nouvelAcces = new();
         await ChargerAutorisations();
-        if (ok) Succes($"La feuille est partagée avec {email} : la personne reçoit un e-mail et peut se connecter à l'application.");
+        if (ok) Succes(T("La feuille est partagée avec {0} : la personne reçoit un e-mail et peut se connecter à l'application.", email));
     }
 
     private async Task ChangerRole(ClientDrive.Autorisation p, ChangeEventArgs a)
@@ -479,13 +469,13 @@
         if (role is null || role == p.Role) return;
         if (string.Equals(p.Email, Session.Email, StringComparison.OrdinalIgnoreCase) && role != "writer")
         {
-            Echec("Vous ne pouvez pas réduire vos propres droits.");
+            Echec(T("Vous ne pouvez pas réduire vos propres droits."));
             version++;
             return;
         }
         var ok = await Executer(() => Drive.ChangerRoleAsync(Config.SpreadsheetId, p.Id, role));
         await ChargerAutorisations();
-        if (ok) Succes($"Droits de {p.Email} mis à jour.");
+        if (ok) Succes(T("Droits de {0} mis à jour.", p.Email));
     }
 
     private async Task Retirer(ClientDrive.Autorisation p)
@@ -493,12 +483,12 @@
         aRetirer = null;
         if (string.Equals(p.Email, Session.Email, StringComparison.OrdinalIgnoreCase))
         {
-            Echec("Vous ne pouvez pas retirer votre propre accès.");
+            Echec(T("Vous ne pouvez pas retirer votre propre accès."));
             return;
         }
         var ok = await Executer(() => Drive.RetirerAsync(Config.SpreadsheetId, p.Id));
         await ChargerAutorisations();
-        if (ok) Succes($"{p.Email ?? "Ce partage"} n'a plus accès à la feuille.");
+        if (ok) Succes(T("{0} n'a plus accès à la feuille.", p.Email ?? T("Ce partage")));
     }
 
     // ---------- Maintenance ----------
@@ -507,11 +497,11 @@
     {
         var r = (Promus: 0, Sortants: 0);
         if (await Executer(async () => r = await Atelier.PasserAnneeSuivanteAsync()))
-            Succes($"{r.Promus} élève(s) passent au niveau supérieur, {r.Sortants} élève(s) de Terminale désactivé(s).");
+            Succes(T("{0} élève(s) passent au niveau supérieur, {1} élève(s) de Terminale désactivé(s).", r.Promus, r.Sortants));
         confirmerPassage = false;
     }
 
-    private Task PreparerFeuille() => Executer(() => Atelier.InitialiserStructureAsync(), "Structure de la feuille vérifiée.");
+    private Task PreparerFeuille() => Executer(() => Atelier.InitialiserStructureAsync(), T("Structure de la feuille vérifiée."));
 
-    private Task EcrireClassement() => Executer(() => Atelier.EcrireClassementSansErreurAsync(), "Onglet Classement mis à jour.");
+    private Task EcrireClassement() => Executer(() => Atelier.EcrireClassementSansErreurAsync(), T("Onglet Classement mis à jour."));
 }

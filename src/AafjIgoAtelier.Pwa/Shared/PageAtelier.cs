@@ -1,3 +1,4 @@
+using static AafjIgoAtelier.Core.Langues.Textes;
 using AafjIgoAtelier.Donnees;
 using AafjIgoAtelier.Donnees.Google;
 using AafjIgoAtelier.Pwa.Services;
@@ -52,8 +53,8 @@ public abstract class PageAtelier : ComponentBase, IDisposable
         catch (SessionExpireeException ex) { Echec(ex.Message); }
         catch (ErreurGoogleException ex) { Echec(ex.Message); }
         catch (InvalidOperationException ex) { Echec(ex.Message); }
-        catch (HttpRequestException) { Echec("Impossible de joindre Google : vérifiez la connexion internet."); }
-        catch (Exception ex) { Echec("Erreur inattendue : " + ex.Message); }
+        catch (HttpRequestException) { Echec(T("Impossible de joindre Google : vérifiez la connexion internet.")); }
+        catch (Exception ex) { Echec(T("Erreur inattendue : {0}", ex.Message)); }
         finally { EnCours = false; }
         return false;
     }
